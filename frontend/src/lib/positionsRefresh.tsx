@@ -13,6 +13,7 @@ export function PositionsRefreshProvider({ children }: { children: ReactNode }) 
   return <PositionsRefreshContext.Provider value={{ version, bump }}>{children}</PositionsRefreshContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function usePositionsRefresh(): PositionsRefreshValue {
   const ctx = useContext(PositionsRefreshContext);
   if (!ctx) throw new Error('usePositionsRefresh must be used within PositionsRefreshProvider');

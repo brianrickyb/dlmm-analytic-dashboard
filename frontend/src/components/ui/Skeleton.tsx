@@ -22,7 +22,7 @@ export function SkeletonTiles({ count = 3, className }: { count?: number; classN
   return (
     <div role="status" aria-label="Loading" className={cn('grid grid-cols-2 gap-3 lg:grid-cols-4', count === 3 && 'sm:grid-cols-3 lg:grid-cols-3', className)}>
       {Array.from({ length: count }, (_, i) => (
-        <Skeleton key={i} className="h-[84px] w-full rounded-lg" />
+        <Skeleton key={i} className="h-21 w-full rounded-lg" />
       ))}
     </div>
   );

@@ -124,7 +124,7 @@ function SidebarLink({
         active ? 'bg-accent-subtle font-semibold text-accent' : 'text-muted hover:bg-card2 hover:text-fg',
       )}
     >
-      {active ? <span className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-accent" aria-hidden="true" /> : null}
+      {active ? <span className="absolute -left-3 top-1/2 h-5 w-0.75 -translate-y-1/2 rounded-r bg-accent" aria-hidden="true" /> : null}
       {linkIcon ? <span className={cn('shrink-0 transition-colors', active ? 'text-accent' : 'text-muted group-hover:text-fg')}>{linkIcon}</span> : null}
       <span className={cn('min-w-0 flex-1', truncate && 'truncate')}>{label}</span>
     </Link>

@@ -119,7 +119,7 @@ export function Menu({
           aria-label={triggerLabel}
           onKeyDown={onMenuKeyDown}
           className={cn(
-            'toast-enter absolute left-0 right-0 z-40 min-w-[200px] rounded-lg border border-line2 bg-card p-1 shadow-pop',
+            'toast-enter absolute left-0 right-0 z-40 min-w-50 rounded-lg border border-line2 bg-card p-1 shadow-pop',
             placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2',
           )}
         >

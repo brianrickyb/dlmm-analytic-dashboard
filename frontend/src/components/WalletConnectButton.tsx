@@ -37,9 +37,9 @@ export function WalletConnectButton({ block = true }: { block?: boolean }) {
         trigger={
           <>
             {wallet?.adapter.icon ? (
-              <img src={wallet.adapter.icon} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0 rounded" />
+              <img src={wallet.adapter.icon} alt="" width={22} height={22} className="h-5.5 w-5.5 shrink-0 rounded" />
             ) : (
-              <span className="flex h-[22px] w-[22px] items-center justify-center rounded bg-accent-subtle text-accent">
+              <span className="flex h-5.5 w-5.5 items-center justify-center rounded bg-accent-subtle text-accent">
                 <WalletIcon />
               </span>
             )}

@@ -78,7 +78,7 @@ export function MarketSignalPage() {
         description={`${market.label} price, a technical readout with directional signal, live news sentiment,${isGold ? ' an experimental ML direction signal,' : ''} and macro fundamentals — all in one place.`}
         actions={
           signal?.price ? (
-            <div className="min-w-[200px]">
+            <div className="min-w-50">
               <StatTile label={`Spot (${market.pair})`} value={formatPairPrice(signal.price.close, market.quoteCurrency)} variant="hero" />
               <p className="mt-1.5 flex items-center justify-end gap-2 text-xs text-muted">
                 As of {signal.freshness.asOf}

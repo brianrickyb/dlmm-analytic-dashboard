@@ -17,7 +17,7 @@ function RatioBar({ buy, sell }: { buy: number; sell: number }) {
   const total = buy + sell || 1;
   const longPct = (buy / total) * 100;
   return (
-    <div className="ml-auto w-full max-w-[160px]">
+    <div className="ml-auto w-full max-w-40">
       <div className="tabular flex justify-between text-2xs">
         <span className="text-accent">{formatPercent(buy * 100, { digits: 1 })}</span>
         <span className="text-danger">{formatPercent(sell * 100, { digits: 1 })}</span>

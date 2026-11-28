@@ -64,7 +64,7 @@ export function AccountPage() {
           <Card padding="lg" className="space-y-4">
             <h2 className="text-sm font-semibold text-fg">Wallet</h2>
             {publicKey ? <Address address={publicKey.toBase58()} label="Connected" /> : <p className="text-sm text-muted">No wallet connected.</p>}
-            <div className="max-w-[240px]">
+            <div className="max-w-60">
               <WalletConnectButton />
             </div>
           </Card>
