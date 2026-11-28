@@ -67,7 +67,7 @@ export function sortRows<T>(rows: T[], sortValue: ((row: T) => number) | undefin
 
 function SortIcon({ dir }: { dir: SortDir | null }) {
   return (
-    <svg width={8} height={10} viewBox="0 0 8 10" aria-hidden="true" className="flex-shrink-0">
+    <svg width={8} height={10} viewBox="0 0 8 10" aria-hidden="true" className="shrink-0">
       <path d="M4 0 8 4H0z" fill="currentColor" opacity={dir === 'asc' ? 1 : 0.3} />
       <path d="M4 10 0 6h8z" fill="currentColor" opacity={dir === 'desc' ? 1 : 0.3} />
     </svg>

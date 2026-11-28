@@ -48,7 +48,7 @@ export function Toaster() {
           t.kind === 'error' ? 'border-danger/40' : 'border-line2',
         )}
       >
-        <span className={cn('mt-0.5 flex-shrink-0', ICON_CLASS[t.kind])}>
+        <span className={cn('mt-0.5 shrink-0', ICON_CLASS[t.kind])}>
           <ToastIcon kind={t.kind} />
         </span>
         <div className="min-w-0 flex-1">
@@ -65,7 +65,7 @@ export function Toaster() {
             type="button"
             onClick={() => dismiss(t.id)}
             aria-label="Dismiss notification"
-            className="-mr-1 -mt-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded text-muted hover:bg-card2 hover:text-fg"
+            className="-mr-1 -mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted hover:bg-card2 hover:text-fg"
           >
             <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" />

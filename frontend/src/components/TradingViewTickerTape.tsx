@@ -13,9 +13,9 @@ const SYMBOLS = [
   { proName: 'OANDA:XAUUSD', title: 'Gold' },
 ];
 
-// Matches the ticker tape widget's own rendered height, so the loading/error overlays below
-// don't jump the layout once the widget settles.
-const TICKER_HEIGHT = 46;
+// Minimum height while loading. The widget's "adaptive" mode renders one line on wide screens
+// and two on narrow ones, so the container grows with the iframe instead of clipping it.
+const TICKER_MIN_HEIGHT = 46;
 
 export function TradingViewTickerTape() {
   const { theme } = useTheme();
@@ -28,10 +28,10 @@ export function TradingViewTickerTape() {
   });
 
   return (
-    <div className="relative" style={{ height: `${TICKER_HEIGHT}px` }}>
+    <div className="relative" style={{ minHeight: `${TICKER_MIN_HEIGHT}px` }}>
       <div
         ref={containerRef}
-        className="tradingview-widget-container h-full overflow-hidden rounded-lg border border-line bg-card"
+        className="tradingview-widget-container overflow-hidden rounded-lg border border-line bg-card"
         style={{ visibility: status === 'ready' ? 'visible' : 'hidden' }}
       />
       {status === 'loading' ? (

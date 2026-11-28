@@ -14,7 +14,7 @@ function LetterAvatar({ symbol, size }: { symbol: string; size: number }) {
   return (
     <span
       aria-hidden="true"
-      className="flex flex-shrink-0 items-center justify-center rounded-full font-mono font-bold"
+      className="flex shrink-0 items-center justify-center rounded-full font-mono font-bold"
       style={{
         width: size,
         height: size,
@@ -33,7 +33,7 @@ export function TokenLogo({ mint, symbol, logoUri, size = 24, className }: { min
   const [failed, setFailed] = useState(false);
 
   if (url === undefined) {
-    return <span aria-hidden="true" className={cn('skeleton flex-shrink-0 rounded-full', className)} style={{ width: size, height: size }} />;
+    return <span aria-hidden="true" className={cn('skeleton shrink-0 rounded-full', className)} style={{ width: size, height: size }} />;
   }
   if (!url || failed) {
     return (
@@ -52,7 +52,7 @@ export function TokenLogo({ mint, symbol, logoUri, size = 24, className }: { min
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={cn('flex-shrink-0 rounded-full bg-card2 object-cover', className)}
+      className={cn('shrink-0 rounded-full bg-card2 object-cover', className)}
       style={{ width: size, height: size }}
     />
   );
@@ -67,7 +67,7 @@ interface TokenRef {
 /** Two overlapping token logos for a pair (X in front, Y behind). */
 export function PairLogo({ tokenX, tokenY, size = 28, className }: { tokenX: TokenRef; tokenY: TokenRef; size?: number; className?: string }) {
   return (
-    <span className={cn('relative inline-flex flex-shrink-0 items-center', className)} style={{ width: size * 1.6, height: size }}>
+    <span className={cn('relative inline-flex shrink-0 items-center', className)} style={{ width: size * 1.6, height: size }}>
       <span className="absolute top-0" style={{ left: size * 0.6 }}>
         <TokenLogo mint={tokenY.mintAddress} symbol={tokenY.symbol} logoUri={tokenY.logoUri} size={size} className="rounded-full ring-2 ring-card" />
       </span>

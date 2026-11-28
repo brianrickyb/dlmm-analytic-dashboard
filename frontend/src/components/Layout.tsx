@@ -124,7 +124,7 @@ function SidebarLink({
       )}
     >
       {active ? <span className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-accent" aria-hidden="true" /> : null}
-      {linkIcon ? <span className={cn('flex-shrink-0 transition-colors', active ? 'text-accent' : 'text-muted group-hover:text-fg')}>{linkIcon}</span> : null}
+      {linkIcon ? <span className={cn('shrink-0 transition-colors', active ? 'text-accent' : 'text-muted group-hover:text-fg')}>{linkIcon}</span> : null}
       <span className={cn('min-w-0 flex-1', truncate && 'truncate')}>{label}</span>
     </Link>
   );
@@ -134,7 +134,7 @@ function Wordmark() {
   return (
     <>
       <span
-        className="relative flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-md shadow-[0_0_0_1px_var(--green-glow),0_6px_18px_-6px_var(--green-glow)]"
+        className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md shadow-[0_0_0_1px_var(--green-glow),0_6px_18px_-6px_var(--green-glow)]"
         style={{ background: 'linear-gradient(135deg, var(--green) 0%, var(--green-gradient-end) 100%)' }}
         aria-hidden="true"
       >
@@ -160,7 +160,7 @@ function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}
-      className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-line2 hover:bg-card2 hover:text-fg"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-line2 hover:bg-card2 hover:text-fg"
     >
       {theme === 'dark' ? (
         <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
@@ -345,8 +345,9 @@ export function Layout({ children }: { children: ReactNode }) {
           ref={drawerRef}
           aria-label="Navigation"
           className={cn(
-            'absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-surface shadow-pop transition-transform duration-200 ease-out',
-            drawerOpen ? 'translate-x-0' : '-translate-x-full',
+            'absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-surface transition-transform duration-200 ease-out',
+            // Shadow only while open — a closed, off-screen drawer would otherwise bleed a shadow onto the page edge.
+            drawerOpen ? 'translate-x-0 shadow-pop' : '-translate-x-full',
           )}
         >
           <SidebarContent onNavigate={() => setDrawerOpen(false)} />

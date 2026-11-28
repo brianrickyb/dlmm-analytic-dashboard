@@ -105,9 +105,9 @@
   --border2: #c9d6ce;
 
   /* Darker green on light surfaces so accent text stays >= 4.5:1. */
-  --green: #00804c;
-  --green-glow: rgba(0, 128, 76, 0.18);
-  --green-subtle: rgba(0, 128, 76, 0.08);
+  --green: #007846;
+  --green-glow: rgba(0, 120, 70, 0.18);
+  --green-subtle: rgba(0, 120, 70, 0.08);
   --green-gradient-end: #00603a;
   --green-fg: #ffffff;
 

@@ -45,7 +45,7 @@ export function WalletConnectButton({ block = true }: { block?: boolean }) {
         trigger={
           <>
             {wallet?.adapter.icon ? (
-              <img src={wallet.adapter.icon} alt="" width={22} height={22} className="h-[22px] w-[22px] flex-shrink-0 rounded" />
+              <img src={wallet.adapter.icon} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0 rounded" />
             ) : (
               <span className="flex h-[22px] w-[22px] items-center justify-center rounded bg-accent-subtle text-accent">
                 <WalletGlyph />
@@ -55,7 +55,7 @@ export function WalletConnectButton({ block = true }: { block?: boolean }) {
               <span className="block text-2xs text-muted">{wallet?.adapter.name ?? 'Wallet'}</span>
               <span className="tabular block truncate text-xs font-medium text-fg">{shortenAddress(address)}</span>
             </span>
-            <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="flex-shrink-0 text-muted" aria-hidden="true">
+            <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="shrink-0 text-muted" aria-hidden="true">
               <path d="m7 15 5-5 5 5" />
             </svg>
           </>

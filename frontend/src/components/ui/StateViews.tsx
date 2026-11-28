@@ -19,7 +19,7 @@ export function ErrorState({
       role="alert"
       className={cn('flex flex-col items-start gap-3 rounded-lg border border-danger/30 bg-danger-subtle p-4 sm:flex-row sm:items-center', className)}
     >
-      <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-danger-subtle text-danger" aria-hidden="true">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-danger-subtle text-danger" aria-hidden="true">
         <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 8v5M12 16h.01" />

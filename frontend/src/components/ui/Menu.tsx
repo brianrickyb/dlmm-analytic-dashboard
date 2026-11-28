@@ -127,7 +127,7 @@ export function Menu({
           {items.map((item, i) => {
             const content = (
               <>
-                {item.icon ? <span className="flex w-4 flex-shrink-0 justify-center text-muted" aria-hidden="true">{item.icon}</span> : null}
+                {item.icon ? <span className="flex w-4 shrink-0 justify-center text-muted" aria-hidden="true">{item.icon}</span> : null}
                 <span className="flex-1">{item.label}</span>
               </>
             );
