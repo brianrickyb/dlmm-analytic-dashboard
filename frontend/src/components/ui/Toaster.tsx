@@ -1,6 +1,7 @@
-import { useToast, type ToastKind } from '../../lib/toast/ToastContext';
+import { useToast, useToastList, type ToastKind } from '../../lib/toast/ToastContext';
 import { Spinner } from './Button';
 import { cn } from './cn';
+import { AlertIcon, CheckIcon, CloseIcon, InfoIcon } from './icons';
 
 const ICON_CLASS: Record<ToastKind, string> = {
   info: 'text-series-blue',
@@ -11,23 +12,9 @@ const ICON_CLASS: Record<ToastKind, string> = {
 
 function ToastIcon({ kind }: { kind: ToastKind }) {
   if (kind === 'pending') return <Spinner className="h-4 w-4" />;
-  return (
-    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {kind === 'success' ? (
-        <path d="M20 6 9 17l-5-5" />
-      ) : kind === 'error' ? (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 8v5M12 16h.01" />
-        </>
-      ) : (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 11v5M12 8h.01" />
-        </>
-      )}
-    </svg>
-  );
+  if (kind === 'success') return <CheckIcon />;
+  if (kind === 'error') return <AlertIcon />;
+  return <InfoIcon />;
 }
 
 /**
@@ -35,7 +22,8 @@ function ToastIcon({ kind }: { kind: ToastKind }) {
  * progress / confirmations are announced politely.
  */
 export function Toaster() {
-  const { toasts, dismiss } = useToast();
+  const toasts = useToastList();
+  const { dismiss } = useToast();
   const polite = toasts.filter((t) => t.kind !== 'error');
   const assertive = toasts.filter((t) => t.kind === 'error');
 
@@ -67,9 +55,7 @@ export function Toaster() {
             aria-label="Dismiss notification"
             className="-mr-1 -mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted hover:bg-card2 hover:text-fg"
           >
-            <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
+            <CloseIcon />
           </button>
         ) : null}
       </div>

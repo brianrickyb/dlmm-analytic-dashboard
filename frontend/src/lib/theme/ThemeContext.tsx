@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 export type Theme = 'dark' | 'light';
 
@@ -12,31 +12,19 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-// Mirrors the inline pre-paint script in index.html: an explicit saved choice wins, otherwise
-// follow the OS preference. Dark is the brand default when neither is available.
+// index.html's inline pre-paint script is the single source of truth for the initial theme
+// (saved choice → OS preference → dark); React just adopts what it set on <html>.
 function resolveInitialTheme(): Theme {
-  if (typeof document !== 'undefined') {
-    const attr = document.documentElement.getAttribute('data-theme');
-    if (attr === 'light' || attr === 'dark') return attr;
-  }
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    // storage disabled — fall through
-  }
-  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches) return 'light';
-  return 'dark';
+  return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(resolveInitialTheme);
 
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
-
   const setTheme = useCallback((next: Theme) => {
+    // Apply to <html> synchronously, before React re-renders, so anything reading the live CSS
+    // tokens during that render (e.g. the TradingView widget config) sees the new theme's values.
+    document.documentElement.setAttribute('data-theme', next);
     setThemeState(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
@@ -54,6 +42,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 // eslint-disable-next-line react-refresh/only-export-components
 export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
-  // Components rendered outside the provider (isolated tests) get a fixed dark theme.
-  return ctx ?? { theme: 'dark', setTheme: () => {}, toggleTheme: () => {} };
+  if (!ctx) throw new Error('useTheme must be used within ThemeProvider');
+  return ctx;
 }

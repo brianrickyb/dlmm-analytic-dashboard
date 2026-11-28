@@ -7,7 +7,10 @@ import { useToast } from '../lib/toast/ToastContext';
 import { useWalletModal } from '../lib/wallet/WalletModalContext';
 import { explorerUrl, shortenAddress } from '../lib/solana/explorer';
 import { WALLET_CLUSTER, clusterLabel } from '../lib/solana/cluster';
+import { base64ToUint8Array } from '../lib/solana/encoding';
+import { classifyWalletError } from '../lib/wallet/walletErrors';
 import { Button } from './ui/Button';
+import { FormError } from './ui/StateViews';
 import { Field, Input } from './ui/Input';
 import { cn } from './ui/cn';
 
@@ -25,18 +28,6 @@ const STEP_COPY: Record<Exclude<FlowState, 'idle' | 'success' | 'error'>, { butt
 
 const STEPS: FlowState[] = ['building', 'awaiting-signature', 'submitting', 'confirming'];
 
-// `Buffer` is a Node.js global, not available in the browser without a
-// polyfill. Transaction.from() accepts a Uint8Array just as well, so decode
-// the base64 payload without depending on Buffer at all.
-function base64ToUint8Array(base64: string): Uint8Array {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
-}
-
 function isValidPublicKey(value: string): boolean {
   try {
     new PublicKey(value);
@@ -44,12 +35,6 @@ function isValidPublicKey(value: string): boolean {
   } catch {
     return false;
   }
-}
-
-// Wallets reject with a variety of messages; recognize a user cancel so it isn't shown as a failure.
-function isUserRejection(err: unknown): boolean {
-  const msg = err instanceof Error ? `${err.name} ${err.message}` : String(err);
-  return /reject|declin|denied|cancel/i.test(msg);
 }
 
 interface FormErrors {
@@ -108,6 +93,7 @@ export function AddLiquidityForm() {
 
     setErrorMessage(null);
     setSignature(null);
+    setState('building');
     const toastId = toast.show({ kind: 'pending', title: STEP_COPY.building.toast, description: STEP_COPY.building.detail });
     const step = (s: keyof typeof STEP_COPY) => {
       setState(s);
@@ -115,7 +101,6 @@ export function AddLiquidityForm() {
     };
 
     try {
-      step('building');
       const built = await buildAddLiquidityTx({
         poolAddress: poolAddressInput.trim(),
         amountX,
@@ -156,7 +141,7 @@ export function AddLiquidityForm() {
       });
       bump();
     } catch (err) {
-      if (isUserRejection(err)) {
+      if (classifyWalletError(err) === 'rejected') {
         setState('idle');
         toast.update(toastId, { kind: 'info', title: 'Transaction cancelled', description: 'Nothing was sent — you declined in your wallet.' });
         return;
@@ -249,9 +234,7 @@ export function AddLiquidityForm() {
       </form>
 
       {state === 'error' && errorMessage ? (
-        <p role="alert" className="rounded-md bg-danger-subtle px-3 py-2 text-xs text-danger">
-          {errorMessage}
-        </p>
+        <FormError>{errorMessage}</FormError>
       ) : null}
 
       {state === 'success' && signature ? (

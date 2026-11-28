@@ -142,9 +142,10 @@
   border-radius: 4px;
 }
 
+/* Opacity-only so the browser composites it on the GPU instead of repainting every frame. */
 @keyframes pulse-dot {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--green-glow); }
-  50% { opacity: 0.7; box-shadow: 0 0 0 4px transparent; }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
 }
 
 @keyframes fade-in {
@@ -180,6 +181,15 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Shell geometry shared by Layout and page-level sticky toolbars (one source of truth). */
+:root {
+  --header-h: 3.5rem; /* mobile top bar */
+  --gutter: 1rem;     /* <main> horizontal padding */
+}
+@media (min-width: 640px) { :root { --gutter: 1.5rem; } }
+@media (min-width: 768px) { :root { --header-h: 0px; } }
+@media (min-width: 1024px) { :root { --gutter: 2rem; } }
 
 html { background: var(--bg); }
 

@@ -1,32 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { NewsFilters } from '../components/NewsFilters';
-import { NewsList } from '../components/NewsList';
+import { NewsFeed } from '../components/NewsFeed';
 import { fetchNews } from '../lib/api/news';
 import { useAsync } from '../lib/useAsync';
+import { useDebounced } from '../lib/useDebounced';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Disclosure } from '../components/ui/Disclosure';
 import type { NewsSource } from '../types/news';
-
-/** Delay a fast-changing value (typing) so it only triggers work once the user pauses. */
-function useDebounced<T>(value: T, ms = 350): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const t = setTimeout(() => setDebounced(value), ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return debounced;
-}
 
 export function NewsPage() {
   const [currencies, setCurrencies] = useState('');
   const [source, setSource] = useState<NewsSource | undefined>(undefined);
   const debouncedCurrencies = useDebounced(currencies.trim());
 
-  const news = useAsync(
-    () => fetchNews({ currencies: debouncedCurrencies || undefined, source }),
-    [debouncedCurrencies, source],
-    'Failed to load news.',
-  );
+  // NewsPost already has every field NewsFeed renders, so posts pass straight through.
+  const news = useAsync((signal) => fetchNews({ currencies: debouncedCurrencies || undefined, source }, signal), [debouncedCurrencies, source], {
+    fallbackError: 'Failed to load news.',
+  });
 
   return (
     <div className="page-enter space-y-6">
@@ -35,7 +25,7 @@ export function NewsPage() {
         description="Live headlines aggregated from CoinDesk, Cointelegraph, The Block, and Decrypt, each tagged with a rough sentiment read."
       />
       <NewsFilters currencies={currencies} onCurrenciesChange={setCurrencies} source={source} onSourceChange={setSource} />
-      <NewsList status={news.status} posts={news.data ?? []} errorMessage={news.error} onRetry={news.retry} />
+      <NewsFeed status={news.status} items={news.data ?? []} errorMessage={news.error} emptyMessage="No news matches the current filter." onRetry={news.retry} />
       <Disclosure summary="How to read crypto news">
           <p>
             <strong className="text-fg">Bullish</strong> means sentiment that

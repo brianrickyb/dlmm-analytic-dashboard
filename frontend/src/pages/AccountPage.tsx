@@ -19,7 +19,7 @@ export function AccountPage() {
   const { publicKey } = useWallet();
   const token = session?.access_token;
 
-  const account = useAsync(() => (token ? fetchAccount(token) : Promise.resolve(null)), [token], 'Failed to load account.');
+  const account = useAsync((signal) => (token ? fetchAccount(token, signal) : Promise.resolve(null)), [token], { fallbackError: 'Failed to load account.' });
 
   useEffect(() => {
     if (!loading && !session) navigate('/login');

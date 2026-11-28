@@ -6,6 +6,8 @@ import { useTheme } from '../lib/theme/ThemeContext';
 import { WalletConnectButton } from './WalletConnectButton';
 import { NetworkBadge } from './web3/Network';
 import { cn } from './ui/cn';
+import { useFocusTrap } from './ui/useFocusTrap';
+import { MD_UP, useMediaQuery } from '../lib/useMediaQuery';
 
 const icon = (path: ReactNode) => (
   <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -89,7 +91,6 @@ const NAV_GROUPS: { label: string; links: NavLinkDef[] }[] = [
 ];
 
 const DRAWER_ID = 'mobile-nav-drawer';
-const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function isNavActive(pathname: string, link: Pick<NavLinkDef, 'to' | 'match'>): boolean {
@@ -232,11 +233,13 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
+const noop = () => {};
+
 export function Layout({ children }: { children: ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
-  const hamburgerRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
+  const closeDrawer = () => setDrawerOpen(false);
 
   // Close the drawer on navigation.
   useEffect(() => {
@@ -248,56 +251,16 @@ export function Layout({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 });
   }, [location.pathname]);
 
-  // If the viewport grows past the sidebar breakpoint while the drawer is
-  // open, close it — otherwise `inert`/scroll-lock state could persist onto
-  // the desktop layout, where there's no drawer left to close it from.
+  // Only one navigation tree is mounted at a time (desktop sidebar or mobile drawer), so wallet,
+  // auth and route changes don't re-render a hidden copy of the sidebar.
+  const desktop = useMediaQuery(MD_UP);
+
+  // Growing past the breakpoint while the drawer is open must not leave inert/scroll-lock behind.
   useEffect(() => {
-    function handleResize() {
-      if (window.innerWidth >= 768) setDrawerOpen(false);
-    }
-    window.addEventListener('resize', handleResize);
-    return () => {
-      window.removeEventListener('resize', handleResize);
-    };
-  }, []);
+    if (desktop) setDrawerOpen(false);
+  }, [desktop]);
 
-  // While open: lock body scroll, move focus into the drawer, trap Tab
-  // inside it, and return focus to the trigger button on close.
-  useEffect(() => {
-    if (!drawerOpen) return;
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const hamburger = hamburgerRef.current;
-
-    const drawer = drawerRef.current;
-    const focusable = drawer ? Array.from(drawer.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) : [];
-    focusable[0]?.focus();
-
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        setDrawerOpen(false);
-        return;
-      }
-      if (e.key !== 'Tab' || focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-      hamburger?.focus();
-    };
-  }, [drawerOpen]);
+  useFocusTrap(drawerRef, drawerOpen, closeDrawer);
 
   return (
     <div className="min-h-screen md:pl-60">
@@ -308,53 +271,53 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 border-r border-line bg-surface md:block">
-        <SidebarContent onNavigate={() => {}} />
-      </aside>
-
-      <header
-        className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-surface/90 px-4 py-2.5 backdrop-blur md:hidden"
-        inert={drawerOpen}
-      >
-        <Link to="/" className="flex items-center gap-2.5" aria-label="Meridian home">
-          <Wordmark />
-        </Link>
-        <button
-          ref={hamburgerRef}
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Open navigation menu"
-          aria-expanded={drawerOpen}
-          aria-controls={DRAWER_ID}
-          className="flex h-9 w-9 items-center justify-center rounded-md text-fg hover:bg-card2"
-        >
-          <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
-        </button>
-      </header>
-
-      <div className={cn('fixed inset-0 z-30 md:hidden', drawerOpen ? 'pointer-events-auto' : 'pointer-events-none')} inert={!drawerOpen}>
-        <div
-          className={cn('absolute inset-0 bg-overlay transition-opacity duration-200', drawerOpen ? 'opacity-100' : 'opacity-0')}
-          onClick={() => setDrawerOpen(false)}
-          aria-hidden="true"
-        />
-        <aside
-          id={DRAWER_ID}
-          ref={drawerRef}
-          aria-label="Navigation"
-          className={cn(
-            'absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-surface transition-transform duration-200 ease-out',
-            // Shadow only while open — a closed, off-screen drawer would otherwise bleed a shadow onto the page edge.
-            drawerOpen ? 'translate-x-0 shadow-pop' : '-translate-x-full',
-          )}
-        >
-          <SidebarContent onNavigate={() => setDrawerOpen(false)} />
+      {desktop ? (
+        <aside className="fixed inset-y-0 left-0 z-20 w-60 border-r border-line bg-surface">
+          <SidebarContent onNavigate={noop} />
         </aside>
-      </div>
+      ) : (
+        <>
+          <header className="sticky top-0 z-20 flex h-[var(--header-h)] items-center justify-between border-b border-line bg-surface/90 px-4 backdrop-blur" inert={drawerOpen}>
+            <Link to="/" className="flex items-center gap-2.5" aria-label="Meridian home">
+              <Wordmark />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={drawerOpen}
+              aria-controls={DRAWER_ID}
+              className="flex h-9 w-9 items-center justify-center rounded-md text-fg hover:bg-card2"
+            >
+              <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
+          </header>
 
-      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8 lg:px-8" inert={drawerOpen}>
+          <div className={cn('fixed inset-0 z-30', drawerOpen ? 'pointer-events-auto' : 'pointer-events-none')} inert={!drawerOpen}>
+            <div
+              className={cn('absolute inset-0 bg-overlay transition-opacity duration-200', drawerOpen ? 'opacity-100' : 'opacity-0')}
+              onClick={closeDrawer}
+              aria-hidden="true"
+            />
+            <aside
+              id={DRAWER_ID}
+              ref={drawerRef}
+              aria-label="Navigation"
+              className={cn(
+                'absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-surface transition-transform duration-200 ease-out',
+                // Shadow only while open — a closed, off-screen drawer would otherwise bleed a shadow onto the page edge.
+                drawerOpen ? 'translate-x-0 shadow-pop' : '-translate-x-full',
+              )}
+            >
+              <SidebarContent onNavigate={closeDrawer} />
+            </aside>
+          </div>
+        </>
+      )}
+
+      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-[var(--gutter)] py-6 focus:outline-none sm:py-8" inert={drawerOpen}>
         {children}
       </main>
     </div>

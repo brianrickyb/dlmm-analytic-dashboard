@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from './Button';
 import { cn } from './cn';
+import { AlertIcon, WarningIcon } from './icons';
 
 /** Inline error panel with an optional Retry — the single pattern for failed fetches. */
 export function ErrorState({
@@ -19,11 +20,8 @@ export function ErrorState({
       role="alert"
       className={cn('flex flex-col items-start gap-3 rounded-lg border border-danger/30 bg-danger-subtle p-4 sm:flex-row sm:items-center', className)}
     >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-danger-subtle text-danger" aria-hidden="true">
-        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 8v5M12 16h.01" />
-        </svg>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-danger-subtle text-danger">
+        <AlertIcon />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-fg">{title}</p>
@@ -73,5 +71,28 @@ export function EmptyState({
       </div>
       {action ? <div className="mt-1 flex flex-wrap justify-center gap-2">{action}</div> : null}
     </div>
+  );
+}
+
+/** Inline notice: a warning or caution with a bold lead-in. `size="sm"` for banners inside cards. */
+export function Callout({ title, children, size = 'md', className }: { title: ReactNode; children?: ReactNode; size?: 'sm' | 'md'; className?: string }) {
+  const sm = size === 'sm';
+  return (
+    <div role="note" className={cn('flex gap-2.5 border-warn/30 bg-warn-subtle', sm ? 'px-4 py-3 text-xs' : 'rounded-lg border p-4 text-sm', className)}>
+      <WarningIcon size={sm ? 16 : 18} className="mt-px shrink-0 text-warn" />
+      <div>
+        <p className="font-semibold text-fg">{title}</p>
+        {children ? <div className={cn('text-muted', !sm && 'mt-1')}>{children}</div> : null}
+      </div>
+    </div>
+  );
+}
+
+/** Form-level error message (for errors that belong to the whole form, not one field). */
+export function FormError({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="rounded-md bg-danger-subtle px-3 py-2 text-xs text-danger">
+      {children}
+    </p>
   );
 }

@@ -10,10 +10,6 @@ describe('explorerUrl', () => {
   it('maps address targets to /account and adds the cluster', () => {
     expect(explorerUrl('address', 'Pool111', 'devnet')).toBe('https://solscan.io/account/Pool111?cluster=devnet');
   });
-
-  it('supports token pages', () => {
-    expect(explorerUrl('token', 'Mint111', 'mainnet-beta')).toBe('https://solscan.io/token/Mint111');
-  });
 });
 
 describe('clusterFromRpcUrl', () => {

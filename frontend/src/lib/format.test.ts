@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAge, formatPercent, formatPrice, formatTokenAmount, formatUsdCompact, timeAgo } from './format';
+import { formatAge, formatDate, formatPercent, formatPrice, formatTokenAmount, formatTurnover, formatUsdCompact, timeAgo } from './format';
 
 describe('formatUsdCompact', () => {
   it('uses K / M / B / T tiers', () => {
@@ -26,9 +26,9 @@ describe('formatUsdCompact', () => {
 });
 
 describe('formatPercent', () => {
-  it('keeps the legacy positional digits argument', () => {
+  it('rounds to the requested digits', () => {
     expect(formatPercent(12.3456)).toBe('12.35%');
-    expect(formatPercent(0.012345, 4)).toBe('0.0123%');
+    expect(formatPercent(0.012345, { digits: 4 })).toBe('0.0123%');
   });
 
   it('signs positive values only when asked', () => {
@@ -67,5 +67,19 @@ describe('relative time', () => {
   it('formatAge', () => {
     expect(formatAge('2026-11-28T11:30:00Z', now)).toBe('<1h old');
     expect(formatAge('2026-11-28T07:00:00Z', now)).toBe('5h old');
+  });
+});
+
+describe('formatDate', () => {
+  it('stays on the same UTC day for date-only values', () => {
+    expect(formatDate('2026-01-01T00:00:00Z')).toBe('Jan 1');
+    expect(formatDate('2026-01-01T00:00:00Z', { year: true })).toBe('Jan 1, 2026');
+  });
+});
+
+describe('formatTurnover', () => {
+  it('divides volume by TVL and guards zero TVL', () => {
+    expect(formatTurnover(50, 100)).toBe('0.50×');
+    expect(formatTurnover(50, 0)).toBe('—');
   });
 });

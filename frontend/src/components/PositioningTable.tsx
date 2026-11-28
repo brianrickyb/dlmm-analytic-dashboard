@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { PairPositioning } from '../types/screener';
 import { deltaColor, formatPercent } from '../lib/format';
 import { Tooltip } from './Tooltip';
@@ -18,8 +19,8 @@ function RatioBar({ buy, sell }: { buy: number; sell: number }) {
   return (
     <div className="ml-auto w-full max-w-[160px]">
       <div className="tabular flex justify-between text-2xs">
-        <span className="text-accent">{(buy * 100).toFixed(1)}%</span>
-        <span className="text-danger">{(sell * 100).toFixed(1)}%</span>
+        <span className="text-accent">{formatPercent(buy * 100, { digits: 1 })}</span>
+        <span className="text-danger">{formatPercent(sell * 100, { digits: 1 })}</span>
       </div>
       <div className="mt-1 flex h-1.5 overflow-hidden rounded-full bg-danger/50" aria-hidden="true">
         <div className="h-full bg-accent" style={{ width: `${longPct}%` }} />
@@ -28,8 +29,16 @@ function RatioBar({ buy, sell }: { buy: number; sell: number }) {
   );
 }
 
+const DEFAULT_SORT = { key: 'buyRatio', dir: 'desc' } as const;
+const pairKey = (pair: PairPositioning) => pair.symbol;
+
 export function PositioningTable({ pairs, topLongSymbols, topShortSymbols }: PositioningTableProps) {
-  const columns: Column<PairPositioning>[] = [
+  // Sets for O(1) per-row lookups; memoized columns keep DataTable's sort memo effective across
+  // search keystrokes (a fresh columns array would force a re-sort every render).
+  const longs = useMemo(() => new Set(topLongSymbols), [topLongSymbols]);
+  const shorts = useMemo(() => new Set(topShortSymbols), [topShortSymbols]);
+
+  const columns = useMemo<Column<PairPositioning>[]>(() => [
     {
       key: 'symbol',
       header: 'Pair',
@@ -37,8 +46,8 @@ export function PositioningTable({ pairs, topLongSymbols, topShortSymbols }: Pos
       render: (pair) => (
         <div className="flex flex-wrap items-center gap-2 font-semibold text-fg">
           {pair.symbol}
-          {topLongSymbols.includes(pair.symbol) ? <Badge variant="accent">Long-leaning</Badge> : null}
-          {topShortSymbols.includes(pair.symbol) ? <Badge variant="critical">Short-leaning</Badge> : null}
+          {longs.has(pair.symbol) ? <Badge variant="accent">Long-leaning</Badge> : null}
+          {shorts.has(pair.symbol) ? <Badge variant="critical">Short-leaning</Badge> : null}
         </div>
       ),
     },
@@ -86,17 +95,22 @@ export function PositioningTable({ pairs, topLongSymbols, topShortSymbols }: Pos
         </span>
       ),
     },
-  ];
+  ], [longs, shorts]);
+
+  const rowAccent = useMemo(
+    () => (pair: PairPositioning) => (longs.has(pair.symbol) ? 'var(--green)' : shorts.has(pair.symbol) ? 'var(--red)' : undefined),
+    [longs, shorts],
+  );
 
   return (
     <DataTable
       label="Futures market positioning"
       columns={columns}
       rows={pairs}
-      rowKey={(pair) => pair.symbol}
-      defaultSort={{ key: 'buyRatio', dir: 'desc' }}
+      rowKey={pairKey}
+      defaultSort={DEFAULT_SORT}
       empty="No pairs match your search."
-      rowAccent={(pair) => (topLongSymbols.includes(pair.symbol) ? 'var(--green)' : topShortSymbols.includes(pair.symbol) ? 'var(--red)' : undefined)}
+      rowAccent={rowAccent}
       minWidth={640}
     />
   );

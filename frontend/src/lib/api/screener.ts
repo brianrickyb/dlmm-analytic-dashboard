@@ -1,36 +1,16 @@
 import type { MajorsResponse, TrendingCoin, PumpCandidate } from '../../types/screener';
+import { request } from './client';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000';
-
-export async function fetchMajors(): Promise<MajorsResponse> {
-  const response = await fetch(new URL('/api/screener/majors', API_BASE_URL).toString());
-  const body = await response.json();
-
-  if (!response.ok) {
-    throw new Error(typeof body?.error === 'string' ? body.error : 'Failed to load market positioning.');
-  }
-
-  return body as MajorsResponse;
+export function fetchMajors(signal?: AbortSignal): Promise<MajorsResponse> {
+  return request<MajorsResponse>('/api/screener/majors', { fallback: 'Failed to load market positioning.', signal });
 }
 
-export async function fetchTrending(): Promise<TrendingCoin[]> {
-  const response = await fetch(new URL('/api/screener/trending', API_BASE_URL).toString());
-  const body = await response.json();
-
-  if (!response.ok) {
-    throw new Error(typeof body?.error === 'string' ? body.error : 'Failed to load trending coins.');
-  }
-
-  return body.coins as TrendingCoin[];
+export async function fetchTrending(signal?: AbortSignal): Promise<TrendingCoin[]> {
+  const body = await request<{ coins: TrendingCoin[] }>('/api/screener/trending', { fallback: 'Failed to load trending coins.', signal });
+  return body.coins;
 }
 
-export async function fetchPumpWatch(): Promise<PumpCandidate[]> {
-  const response = await fetch(new URL('/api/screener/pump-watch', API_BASE_URL).toString());
-  const body = await response.json();
-
-  if (!response.ok) {
-    throw new Error(typeof body?.error === 'string' ? body.error : 'Failed to load pump watch.');
-  }
-
-  return body.items as PumpCandidate[];
+export async function fetchPumpWatch(signal?: AbortSignal): Promise<PumpCandidate[]> {
+  const body = await request<{ items: PumpCandidate[] }>('/api/screener/pump-watch', { fallback: 'Failed to load pump watch.', signal });
+  return body.items;
 }

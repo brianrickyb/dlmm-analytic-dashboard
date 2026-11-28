@@ -4,7 +4,7 @@ import { useAuth } from '../lib/auth/AuthContext';
 import { AuthCard } from '../components/AuthCard';
 import { Button } from '../components/ui/Button';
 import { Field, Input } from '../components/ui/Input';
-import { EmptyState } from '../components/ui/StateViews';
+import { EmptyState, FormError } from '../components/ui/StateViews';
 
 const MIN_PASSWORD = 6;
 
@@ -97,9 +97,7 @@ export function SignupPage() {
           )}
         </Field>
         {error ? (
-          <p role="alert" className="rounded-md bg-danger-subtle px-3 py-2 text-xs text-danger">
-            {error}
-          </p>
+          <FormError>{error}</FormError>
         ) : null}
         <Button type="submit" variant="primary" size="lg" block loading={submitting} disabled={passwordTooShort}>
           {submitting ? 'Creating account…' : 'Create account'}

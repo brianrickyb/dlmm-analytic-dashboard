@@ -14,20 +14,20 @@ const SUGGESTED = [
   { name: 'Solflare', url: 'https://solflare.com/download' },
 ];
 
-export function WalletPickerModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function WalletPickerModal({ onClose }: { onClose: () => void }) {
   const { wallets, select, connected } = useWallet();
 
   // Once a selection connects (autoConnect picks it up), the picker has done its job.
   useEffect(() => {
-    if (connected && open) onClose();
-  }, [connected, open, onClose]);
+    if (connected) onClose();
+  }, [connected, onClose]);
 
   const installed = wallets.filter((w) => isReady(w.readyState));
   const others = wallets.filter((w) => !isReady(w.readyState));
 
   return (
     <Modal
-      open={open}
+      open
       onClose={onClose}
       title="Connect a wallet"
       description={`Read-only until you sign. Transactions in Meridian run on Solana ${clusterLabel(WALLET_CLUSTER)}.`}

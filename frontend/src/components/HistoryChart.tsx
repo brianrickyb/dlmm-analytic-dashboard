@@ -4,6 +4,9 @@ import type { PoolSnapshot } from '../types/pool';
 import { formatDate, formatUsdCompact } from '../lib/format';
 import { Card } from './ui/Card';
 
+// Recharts passes (value, index); formatDate's 2nd parameter is an options object.
+const formatTick = (iso: string) => formatDate(iso);
+
 interface HistoryChartProps {
   data: PoolSnapshot[];
   dataKey: 'tvlUsd' | 'volume24hUsd' | 'feeApr24h';
@@ -55,7 +58,7 @@ export function HistoryChart({ data, dataKey, label, color, valueFormatter, bare
         <CartesianGrid stroke="var(--border)" vertical={false} strokeDasharray="0" />
         <XAxis
           dataKey="snapshotAt"
-          tickFormatter={formatDate}
+          tickFormatter={formatTick}
           tick={{ fill: 'var(--muted)', fontSize: 11, fontFamily: 'var(--font-mono)' }}
           axisLine={{ stroke: 'var(--border2)' }}
           tickLine={false}

@@ -2,20 +2,12 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletReadyState } from '@solana/wallet-adapter-base';
 import { Button } from './ui/Button';
 import { Menu } from './ui/Menu';
-import { CopyIcon, ExternalIcon, copyToClipboard } from './web3/Address';
+import { CopyIcon, ExternalIcon, WalletIcon } from './ui/icons';
+import { copyToClipboard } from '../lib/clipboard';
 import { explorerUrl, shortenAddress } from '../lib/solana/explorer';
 import { WALLET_CLUSTER, clusterLabel } from '../lib/solana/cluster';
 import { useWalletModal } from '../lib/wallet/WalletModalContext';
 import { useToast } from '../lib/toast/ToastContext';
-
-function WalletGlyph() {
-  return (
-    <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M19 7V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2v-2" />
-      <path d="M21 11h-5a2 2 0 000 4h5v-4z" />
-    </svg>
-  );
-}
 
 export function WalletConnectButton({ block = true }: { block?: boolean }) {
   const { wallet, connect, disconnect, connecting, connected, publicKey } = useWallet();
@@ -48,7 +40,7 @@ export function WalletConnectButton({ block = true }: { block?: boolean }) {
               <img src={wallet.adapter.icon} alt="" width={22} height={22} className="h-[22px] w-[22px] shrink-0 rounded" />
             ) : (
               <span className="flex h-[22px] w-[22px] items-center justify-center rounded bg-accent-subtle text-accent">
-                <WalletGlyph />
+                <WalletIcon />
               </span>
             )}
             <span className="min-w-0 flex-1">
@@ -73,7 +65,7 @@ export function WalletConnectButton({ block = true }: { block?: boolean }) {
           {
             key: 'copy',
             label: 'Copy address',
-            icon: <CopyIcon copied={false} />,
+            icon: <CopyIcon />,
             onSelect: () => {
               void copyToClipboard(address).then((ok) =>
                 toast.show(ok ? { kind: 'success', title: 'Address copied', description: shortenAddress(address, 6) } : { kind: 'error', title: 'Could not copy', description: 'Your browser blocked clipboard access.' }),
@@ -84,7 +76,7 @@ export function WalletConnectButton({ block = true }: { block?: boolean }) {
           {
             key: 'change',
             label: 'Change wallet',
-            icon: <WalletGlyph />,
+            icon: <WalletIcon />,
             onSelect: () => {
               void disconnect().finally(() => modal.open());
             },
@@ -108,7 +100,7 @@ export function WalletConnectButton({ block = true }: { block?: boolean }) {
   }
 
   return (
-    <Button variant="primary" block={block} loading={connecting} onClick={handleConnect} icon={<WalletGlyph />}>
+    <Button variant="primary" block={block} loading={connecting} onClick={handleConnect} icon={<WalletIcon />}>
       {connecting ? 'Connecting…' : 'Connect wallet'}
     </Button>
   );

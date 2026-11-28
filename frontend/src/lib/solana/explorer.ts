@@ -1,10 +1,10 @@
 import { WALLET_CLUSTER, type Cluster } from './cluster';
 
-export type ExplorerTarget = 'tx' | 'address' | 'token';
+export type ExplorerTarget = 'tx' | 'address';
 
-/** Solscan URL for a transaction, account, or token on the given cluster. */
+/** Solscan URL for a transaction or account on the given cluster. */
 export function explorerUrl(type: ExplorerTarget, id: string, cluster: Cluster = WALLET_CLUSTER): string {
-  const path = type === 'tx' ? 'tx' : type === 'token' ? 'token' : 'account';
+  const path = type === 'tx' ? 'tx' : 'account';
   const base = `https://solscan.io/${path}/${encodeURIComponent(id)}`;
   if (cluster === 'mainnet-beta') return base;
   // Solscan has no localnet view — custom cluster links are the closest it gets.

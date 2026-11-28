@@ -37,13 +37,9 @@ export interface PercentOptions {
   signed?: boolean;
 }
 
-/**
- * `formatPercent(12.345)` → `12.35%`. Accepts a legacy positional `digits` number for the
- * existing call sites, or an options object.
- */
-export function formatPercent(value: number, opts: number | PercentOptions = {}): string {
+/** `formatPercent(12.345)` → `12.35%`; `{ signed: true }` → `+12.35%`. */
+export function formatPercent(value: number, { digits = 2, signed = false }: PercentOptions = {}): string {
   if (!Number.isFinite(value)) return '—';
-  const { digits = 2, signed = false } = typeof opts === 'number' ? { digits: opts } : opts;
   const fixed = value.toFixed(digits);
   // toFixed can produce "-0.00" for tiny negatives; normalize so it doesn't read as a loss.
   const isZero = Number(fixed) === 0;
@@ -63,7 +59,7 @@ export function formatPrice(value: number): string {
 }
 
 /** Human token quantities: `1,234.56`, `0.004213`, `1.2M`. */
-export function formatTokenAmount(value: number, maxDigits = 6): string {
+export function formatTokenAmount(value: number): string {
   if (!Number.isFinite(value)) return '—';
   const abs = Math.abs(value);
   if (abs >= 1e6) {
@@ -73,7 +69,7 @@ export function formatTokenAmount(value: number, maxDigits = 6): string {
   }
   if (abs >= 1) return value.toLocaleString('en-US', { maximumFractionDigits: 4 });
   if (abs === 0) return '0';
-  return value.toLocaleString('en-US', { maximumSignificantDigits: 4, maximumFractionDigits: maxDigits });
+  return value.toLocaleString('en-US', { maximumSignificantDigits: 4, maximumFractionDigits: 6 });
 }
 
 /**
@@ -88,8 +84,14 @@ export function formatPairPrice(value: number, quoteCurrency: 'USD' | 'JPY'): st
   return `${symbol}${value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+/** `Nov 28` (or `Nov 28, 2026` with `year`), always in UTC so date-only values don't shift a day. */
+export function formatDate(iso: string, { year = false }: { year?: boolean } = {}): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' });
+}
+
+/** Volume ÷ TVL as `0.85×` — how many times the pool's liquidity traded in the period. */
+export function formatTurnover(volume: number, tvl: number): string {
+  return tvl > 0 ? `${(volume / tvl).toFixed(2)}×` : '—';
 }
 
 /** `just now`, `5m ago`, `3h ago`, `2d ago`. */

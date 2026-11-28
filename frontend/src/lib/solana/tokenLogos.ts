@@ -17,7 +17,11 @@ const queued = new Set<string>();
 const listeners = new Set<() => void>();
 let flushScheduled = false;
 
+// Loaded lazily on first use rather than at import, so parsing it isn't on the startup path.
+let persistedLoaded = false;
 function loadPersisted() {
+  if (persistedLoaded) return;
+  persistedLoaded = true;
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return;
@@ -26,9 +30,14 @@ function loadPersisted() {
     // corrupt or unavailable storage — start empty
   }
 }
-loadPersisted();
 
+// Coalesce writes: several batches finishing close together serialize the map once.
+let persistTimer: ReturnType<typeof setTimeout> | undefined;
 function persist() {
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(writePersisted, 500);
+}
+function writePersisted() {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(cache)));
   } catch {
@@ -78,6 +87,7 @@ function flush() {
 }
 
 function request(mint: string) {
+  loadPersisted();
   if (cache.has(mint) || inFlight.has(mint) || queued.has(mint)) return;
   queued.add(mint);
   inFlight.add(mint);
@@ -88,6 +98,7 @@ function request(mint: string) {
 }
 
 function subscribe(listener: () => void) {
+  loadPersisted();
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
@@ -97,11 +108,9 @@ export function useTokenLogo(mint: string | undefined, knownUrl?: string): strin
   const url = useSyncExternalStore(subscribe, () => (mint ? cache.get(mint) : null));
   const needsFetch = Boolean(mint && !knownUrl && url === undefined);
   useEffect(() => {
-    if (needsFetch && mint && import.meta.env.MODE !== 'test') request(mint);
+    if (needsFetch && mint) request(mint);
   }, [needsFetch, mint]);
   if (knownUrl) return safeUrl(knownUrl);
   if (!mint) return null;
-  // In tests there is no network: resolve straight to the letter-avatar fallback.
-  if (url === undefined) return import.meta.env.MODE === 'test' ? null : undefined;
   return url;
 }

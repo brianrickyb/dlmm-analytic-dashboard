@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { PositioningTable } from '../components/PositioningTable';
 import { TrendingWatch } from '../components/TrendingWatch';
 import { PumpWatch } from '../components/PumpWatch';
@@ -11,14 +11,16 @@ import { SearchInput } from '../components/ui/Input';
 import { SkeletonRows } from '../components/ui/Skeleton';
 import { ErrorState } from '../components/ui/StateViews';
 import { Badge } from '../components/ui/Badge';
+import { StickyBar } from '../components/ui/StickyBar';
 
 export function ScreenerPage() {
-  const majors = useAsync(fetchMajors, [], 'Failed to load market positioning.');
-  const trending = useAsync(fetchTrending, [], 'Failed to load trending coins.');
-  const pump = useAsync(fetchPumpWatch, [], 'Failed to load pump watch.');
+  const majors = useAsync(fetchMajors, [], { fallbackError: 'Failed to load market positioning.', cacheKey: 'screener:majors' });
+  const trending = useAsync(fetchTrending, [], { fallbackError: 'Failed to load trending coins.', cacheKey: 'screener:trending' });
+  const pump = useAsync(fetchPumpWatch, [], { fallbackError: 'Failed to load pump watch.', cacheKey: 'screener:pump' });
 
   const [search, setSearch] = useState('');
-  const query = search.trim().toLowerCase();
+  // Deferred so typing stays responsive while three panels re-filter at lower priority.
+  const query = useDeferredValue(search.trim().toLowerCase());
 
   const filteredPairs = useMemo(
     () => (majors.data?.pairs ?? []).filter((p) => !query || p.symbol.toLowerCase().includes(query)),
@@ -40,9 +42,9 @@ export function ScreenerPage() {
         description="Three independent signals: futures positioning on major pairs, coins with a spike in search interest, and freshly created pools with an unusual price move. None of this is investment advice."
       />
 
-      <div className="sticky top-14 z-10 -mx-4 space-y-3 bg-bg/85 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 md:top-0 lg:-mx-8 lg:px-8">
+      <StickyBar>
         <SearchInput value={search} onValueChange={setSearch} label="Search symbol across all panels" placeholder="Search a symbol across all panels — e.g. SOL" />
-      </div>
+      </StickyBar>
 
       <TradingViewTickerTape />
 

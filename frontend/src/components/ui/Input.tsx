@@ -1,5 +1,6 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import { cn } from './cn';
+import { CloseIcon, SearchIcon } from './icons';
 
 const FIELD =
   'h-9 w-full rounded-md border border-line bg-surface px-3 text-sm text-fg placeholder:text-muted/80 ' +
@@ -73,19 +74,7 @@ interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
 export function SearchInput({ value, onValueChange, label, placeholder, className, ...props }: SearchInputProps) {
   return (
     <div className={cn('relative', className)}>
-      <svg
-        width={14}
-        height={14}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
-        aria-hidden="true"
-      >
-        <circle cx={11} cy={11} r={8} />
-        <path d="m21 21-4.35-4.35" />
-      </svg>
+      <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
       <input
         type="search"
         value={value}
@@ -108,9 +97,7 @@ export function SearchInput({ value, onValueChange, label, placeholder, classNam
           aria-label="Clear search"
           className="absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-muted hover:bg-card2 hover:text-fg"
         >
-          <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" aria-hidden="true">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
+          <CloseIcon />
         </button>
       ) : null}
     </div>

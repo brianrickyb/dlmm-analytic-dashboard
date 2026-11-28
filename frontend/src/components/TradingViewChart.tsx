@@ -1,26 +1,20 @@
+import { memo } from 'react';
 import { useTradingViewWidget } from '../lib/useTradingViewWidget';
 import { Button } from './ui/Button';
 import { useTheme } from '../lib/theme/ThemeContext';
+import { cssToken } from '../lib/theme/cssToken';
 
 const SCRIPT_SRC = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
-
-// TradingView's widget config renders inside a cross-origin iframe, so it can't read this
-// app's CSS custom properties -- these values mirror the --card / --border tokens in
-// src/index.css for each theme. Keep them in sync when the palette changes.
-const WIDGET_PALETTE = {
-  dark: { background: '#101814', grid: 'rgba(27, 44, 33, 0.5)' },
-  light: { background: '#ffffff', grid: 'rgba(221, 230, 224, 0.8)' },
-} as const;
 
 interface TradingViewChartProps {
   symbol: string;
   height?: number;
 }
 
-export function TradingViewChart({ symbol, height = 480 }: TradingViewChartProps) {
+export const TradingViewChart = memo(function TradingViewChart({ symbol, height = 480 }: TradingViewChartProps) {
   const { theme } = useTheme();
-  const palette = WIDGET_PALETTE[theme];
-  // Changing theme changes the config JSON, which remounts the widget with the new colors.
+  // The widget lives in a cross-origin iframe and can't read our CSS variables, so pass the
+  // resolved token values. `theme` changes the config, which remounts it with the new colors.
   const { containerRef, status, retry } = useTradingViewWidget(SCRIPT_SRC, {
     autosize: true,
     symbol,
@@ -29,8 +23,8 @@ export function TradingViewChart({ symbol, height = 480 }: TradingViewChartProps
     theme,
     style: '1',
     locale: 'en',
-    backgroundColor: palette.background,
-    gridColor: palette.grid,
+    backgroundColor: cssToken('--card'),
+    gridColor: cssToken('--border'),
     hide_top_toolbar: false,
     hide_legend: false,
     allow_symbol_change: false,
@@ -61,4 +55,4 @@ export function TradingViewChart({ symbol, height = 480 }: TradingViewChartProps
       ) : null}
     </div>
   );
-}
+});

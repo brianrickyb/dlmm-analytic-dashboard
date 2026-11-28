@@ -1,4 +1,6 @@
 import { ErrorState } from './ui/StateViews';
+import { StatTile } from './ui/Stat';
+import { formatDate } from '../lib/format';
 import type { FredObservation, FredSummary } from '../types/market';
 
 interface FundamentalsPanelProps {
@@ -43,34 +45,18 @@ const INDICATORS: IndicatorDef[] = [
   },
 ];
 
-function formatDate(isoDate: string): string {
-  const d = new Date(isoDate + 'T00:00:00Z');
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
 function FundamentalsTile({ indicator, obs }: { indicator: IndicatorDef; obs: FredObservation | null }) {
-  const value = obs ? `${obs.value.toFixed(2)}${indicator.suffix}` : 'N/A';
-  const dateLabel = obs ? formatDate(obs.date) : null;
-
   return (
-    <div className="rounded-lg border p-4 border-line bg-card">
-      <div className="text-xs text-muted">
-        {indicator.label}
-      </div>
-      <div
-        className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-fg tabular"
-      >
-        {value}
-      </div>
-      {dateLabel && (
-        <div className="mt-1 text-2xs text-muted">
-          As of {dateLabel}
-        </div>
-      )}
-      <div className="mt-2 text-2xs leading-snug text-muted">
-        {indicator.context}
-      </div>
-    </div>
+    <StatTile
+      label={indicator.label}
+      value={obs ? `${obs.value.toFixed(2)}${indicator.suffix}` : 'N/A'}
+      hint={
+        <>
+          {obs ? <span className="block">As of {formatDate(`${obs.date}T00:00:00Z`, { year: true })}</span> : null}
+          <span className="mt-1.5 block leading-snug">{indicator.context}</span>
+        </>
+      }
+    />
   );
 }
 

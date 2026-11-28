@@ -6,7 +6,7 @@ import { Tooltip } from '../components/Tooltip';
 import { AddLiquidityForm } from '../components/AddLiquidityForm';
 import { RelatedNews } from '../components/RelatedNews';
 import { fetchPool, fetchPoolHistory, fetchPoolNews, PoolNotFoundError } from '../lib/api/pools';
-import { formatPercent, formatPrice, formatUsd, formatUsdCompact } from '../lib/format';
+import { formatPercent, formatPrice, formatTurnover, formatUsd, formatUsdCompact } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 import { StatTile } from '../components/ui/Stat';
 import { Card } from '../components/ui/Card';
@@ -43,8 +43,14 @@ export function PoolDetailPage() {
   const { poolId = '' } = useParams<{ poolId: string }>();
   const [chart, setChart] = useState<ChartKey>('tvlUsd');
 
-  const main = useAsync(() => Promise.all([fetchPool(poolId), fetchPoolHistory(poolId)]), [poolId], 'Failed to load pool.');
-  const news = useAsync(() => fetchPoolNews(poolId), [poolId], 'Failed to load related news.');
+  const main = useAsync((signal) => Promise.all([fetchPool(poolId, signal), fetchPoolHistory(poolId, 90, signal)]), [poolId], {
+    fallbackError: 'Failed to load pool.',
+    cacheKey: `pool:${poolId}`,
+  });
+  const news = useAsync((signal) => fetchPoolNews(poolId, signal), [poolId], {
+    fallbackError: 'Failed to load related news.',
+    cacheKey: `pool-news:${poolId}`,
+  });
 
   if (main.status === 'loading') {
     return (
@@ -109,7 +115,7 @@ export function PoolDetailPage() {
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
-                  Base fee <span className="tabular text-fg">{(pool.baseFeeBps / 100).toFixed(2)}%</span>
+                  Base fee <span className="tabular text-fg">{formatPercent(pool.baseFeeBps / 100)}</span>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
@@ -129,7 +135,7 @@ export function PoolDetailPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={<Tooltip termKey="tvl">TVL</Tooltip>} value={formatUsdCompact(stats.tvlUsd)} variant="hero" />
-        <StatTile label="Volume 24h" value={formatUsdCompact(stats.volume24hUsd)} hint={stats.tvlUsd > 0 ? `${(stats.volume24hUsd / stats.tvlUsd).toFixed(2)}× TVL` : undefined} />
+        <StatTile label="Volume 24h" value={formatUsdCompact(stats.volume24hUsd)} hint={stats.tvlUsd > 0 ? `${formatTurnover(stats.volume24hUsd, stats.tvlUsd)} TVL` : undefined} />
         <StatTile label="Fees 24h" value={formatUsd(stats.fees24hUsd)} />
         <StatTile label={<Tooltip termKey="feeApr">Fee APR (est.)</Tooltip>} value={formatPercent(stats.feeApr24h)} accent="var(--green)" hint="annualized from 24h" />
       </div>
@@ -158,7 +164,7 @@ export function PoolDetailPage() {
                   />
                 </div>
                 <div className="p-2 sm:p-3">
-                  <HistoryChart key={chart} data={series} dataKey={chart} label={active.label} color={active.color} valueFormatter={active.formatter} bare height={260} />
+                  <HistoryChart data={series} dataKey={chart} label={active.label} color={active.color} valueFormatter={active.formatter} bare height={260} />
                 </div>
               </Card>
 

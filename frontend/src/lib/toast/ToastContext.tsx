@@ -18,14 +18,16 @@ export interface Toast {
 export type ToastInput = Omit<Toast, 'id'>;
 
 interface ToastApi {
-  toasts: Toast[];
   /** Show a toast; returns its id so it can be updated in place (pending → success). */
   show: (toast: ToastInput) => number;
   update: (id: number, toast: ToastInput) => void;
   dismiss: (id: number) => void;
 }
 
-const ToastContext = createContext<ToastApi | null>(null);
+// Split so components that only *raise* toasts (wallet button, forms) don't re-render every time
+// the toast list changes — only the Toaster subscribes to the list.
+const ToastApiContext = createContext<ToastApi | null>(null);
+const ToastListContext = createContext<Toast[]>([]);
 
 // Errors and in-flight steps stay until resolved/dismissed; confirmations fade on their own.
 const AUTO_DISMISS_MS: Record<ToastKind, number | null> = {
@@ -71,20 +73,30 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const update = useCallback(
     (id: number, toast: ToastInput) => {
-      setToasts((list) => (list.some((x) => x.id === id) ? list.map((x) => (x.id === id ? { ...toast, id } : x)) : [...list, { ...toast, id }]));
+      // A toast the user dismissed (or that was evicted) stays gone.
+      setToasts((list) => list.map((x) => (x.id === id ? { ...toast, id } : x)));
       schedule(id, toast.kind);
     },
     [schedule],
   );
 
-  const value = useMemo(() => ({ toasts, show, update, dismiss }), [toasts, show, update, dismiss]);
-  return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>;
+  const api = useMemo(() => ({ show, update, dismiss }), [show, update, dismiss]);
+  return (
+    <ToastApiContext.Provider value={api}>
+      <ToastListContext.Provider value={toasts}>{children}</ToastListContext.Provider>
+    </ToastApiContext.Provider>
+  );
 }
-
-const NOOP_API: ToastApi = { toasts: [], show: () => 0, update: () => {}, dismiss: () => {} };
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useToast(): ToastApi {
-  // Outside the provider (isolated component tests) toasts are a silent no-op.
-  return useContext(ToastContext) ?? NOOP_API;
+  const ctx = useContext(ToastApiContext);
+  if (!ctx) throw new Error('useToast must be used within ToastProvider');
+  return ctx;
+}
+
+/** The live toast list — for the Toaster only. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useToastList(): Toast[] {
+  return useContext(ToastListContext);
 }

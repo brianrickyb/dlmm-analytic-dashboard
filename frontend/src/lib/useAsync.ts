@@ -5,21 +5,43 @@ export type AsyncStatus = 'loading' | 'error' | 'ready';
 export interface AsyncState<T> {
   status: AsyncStatus;
   data: T | undefined;
+  /** Display message for the failure (falls back to the caller's generic message). */
   error: string | undefined;
-  /** The thrown value itself, for `instanceof` checks (e.g. a NotFound error class). */
+  /** The thrown value itself, for `instanceof` checks (e.g. NotFoundError). */
   rawError: unknown;
   /** Re-run the loader (Retry buttons). */
   retry: () => void;
 }
 
+interface AsyncOptions {
+  /** Generic message when the error carries none. */
+  fallbackError?: string;
+  /**
+   * Cache the last result under this key for the session. A remount with a cached value renders
+   * it immediately and revalidates in the background, instead of flashing a skeleton again
+   * (e.g. Pools → Pool detail → back).
+   */
+  cacheKey?: string;
+}
+
+const cache = new Map<string, unknown>();
+
+/** Drop every cached result (tests call this between cases so data never leaks across them). */
+export function clearAsyncCache() {
+  cache.clear();
+}
+
 /**
- * Runs `load` on mount and whenever `deps` change, ignoring results from superseded runs.
- * Replaces the hand-rolled status/requestId/cancelled effect each page used to repeat.
+ * Runs `load` on mount and whenever `deps` change. Each run gets an AbortSignal that is aborted
+ * when the run is superseded or the component unmounts, so stale requests stop downloading
+ * instead of just having their results ignored.
  */
-export function useAsync<T>(load: () => Promise<T>, deps: DependencyList, fallbackError = 'Something went wrong.'): AsyncState<T> {
-  const [status, setStatus] = useState<AsyncStatus>('loading');
-  const [data, setData] = useState<T | undefined>(undefined);
-  const [error, setError] = useState<string | undefined>(undefined);
+export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, deps: DependencyList, options: AsyncOptions = {}): AsyncState<T> {
+  const { fallbackError = 'Something went wrong.', cacheKey } = options;
+  const cached = cacheKey !== undefined && cache.has(cacheKey) ? (cache.get(cacheKey) as T) : undefined;
+
+  const [status, setStatus] = useState<AsyncStatus>(cached !== undefined ? 'ready' : 'loading');
+  const [data, setData] = useState<T | undefined>(cached);
   const [rawError, setRawError] = useState<unknown>(undefined);
   const [attempt, setAttempt] = useState(0);
 
@@ -28,30 +50,38 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList, fallba
   loadRef.current = load;
 
   useEffect(() => {
-    let cancelled = false;
-    setStatus('loading');
-    setError(undefined);
+    const controller = new AbortController();
+    const hit = cacheKey !== undefined && cache.has(cacheKey);
+    if (hit) {
+      setData(cache.get(cacheKey) as T);
+      setStatus('ready');
+    } else {
+      setStatus('loading');
+    }
     setRawError(undefined);
+
     loadRef
-      .current()
+      .current(controller.signal)
       .then((result) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
+        if (cacheKey !== undefined) cache.set(cacheKey, result);
         setData(result);
         setStatus('ready');
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
+        if (controller.signal.aborted) return;
+        // A failed background revalidation keeps showing the cached data rather than an error.
+        if (hit) return;
         setRawError(err);
-        setError(err instanceof Error && err.message ? err.message : fallbackError);
         setStatus('error');
       });
-    return () => {
-      cancelled = true;
-    };
+
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, attempt]);
+  }, [...deps, cacheKey, attempt]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const error = status === 'error' ? (rawError instanceof Error && rawError.message ? rawError.message : fallbackError) : undefined;
 
   return { status, data, error, rawError, retry };
 }

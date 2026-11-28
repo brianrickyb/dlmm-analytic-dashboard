@@ -76,7 +76,7 @@ describe('MarketSignalPage — routing across markets', () => {
 
     renderAt('/markets/eurusd');
 
-    await waitFor(() => expect(apiMocks.fetchMarketSignal).toHaveBeenCalledWith('eurusd'));
+    await waitFor(() => expect(apiMocks.fetchMarketSignal).toHaveBeenCalledWith('eurusd', expect.any(AbortSignal)));
     expect(screen.getByText('EUR/USD Market Signal')).toBeInTheDocument();
     // Gold's ML panel must not leak into FX pages.
     expect(screen.queryByText('ML Direction Signal')).not.toBeInTheDocument();
@@ -89,7 +89,7 @@ describe('MarketSignalPage — routing across markets', () => {
     renderAt('/markets/bogus');
 
     await waitFor(() => expect(screen.getByText('XAU/USD Market Signal')).toBeInTheDocument());
-    expect(apiMocks.fetchMarketSignal).toHaveBeenCalledWith('xau');
+    expect(apiMocks.fetchMarketSignal).toHaveBeenCalledWith('xau', expect.any(AbortSignal));
   });
 });
 

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useTradingViewWidget } from '../lib/useTradingViewWidget';
 import { Button } from './ui/Button';
 import { useTheme } from '../lib/theme/ThemeContext';
@@ -17,7 +18,7 @@ const SYMBOLS = [
 // and two on narrow ones, so the container grows with the iframe instead of clipping it.
 const TICKER_MIN_HEIGHT = 46;
 
-export function TradingViewTickerTape() {
+export const TradingViewTickerTape = memo(function TradingViewTickerTape() {
   const { theme } = useTheme();
   const { containerRef, status, retry } = useTradingViewWidget(SCRIPT_SRC, {
     symbols: SYMBOLS,
@@ -49,4 +50,4 @@ export function TradingViewTickerTape() {
       ) : null}
     </div>
   );
-}
+});

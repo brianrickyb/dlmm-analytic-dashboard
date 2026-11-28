@@ -4,6 +4,7 @@ import { useAuth } from '../lib/auth/AuthContext';
 import { AuthCard } from '../components/AuthCard';
 import { Button } from '../components/ui/Button';
 import { Field, Input } from '../components/ui/Input';
+import { FormError } from '../components/ui/StateViews';
 
 export function LoginPage() {
   const { signIn } = useAuth();
@@ -47,9 +48,7 @@ export function LoginPage() {
           {({ id }) => <Input id={id} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
         </Field>
         {error ? (
-          <p role="alert" className="rounded-md bg-danger-subtle px-3 py-2 text-xs text-danger">
-            {error}
-          </p>
+          <FormError>{error}</FormError>
         ) : null}
         <Button type="submit" variant="primary" size="lg" block loading={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}

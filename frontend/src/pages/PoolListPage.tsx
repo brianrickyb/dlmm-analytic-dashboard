@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { fetchPools } from '../lib/api/pools';
-import { formatPercent, formatUsdCompact } from '../lib/format';
+import { formatPercent, formatTurnover, formatUsdCompact } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 import type { PoolWithStats } from '../types/pool';
 import { PageHeader } from '../components/ui/PageHeader';
@@ -13,6 +13,7 @@ import { EmptyState, ErrorState } from '../components/ui/StateViews';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { PairLogo } from '../components/web3/TokenLogo';
+import { SearchIcon } from '../components/ui/icons';
 import { Tooltip } from '../components/Tooltip';
 
 type SortKey = 'tvlUsd' | 'volume24hUsd' | 'feeApr24h';
@@ -39,7 +40,7 @@ function PoolIdentity({ pool }: { pool: PoolWithStats }) {
         <div className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted">
           <span className="tabular">bin {pool.binStep}</span>
           <span aria-hidden="true">·</span>
-          <span className="tabular">fee {(pool.baseFeeBps / 100).toFixed(2)}%</span>
+          <span className="tabular">fee {formatPercent(pool.baseFeeBps / 100)}</span>
         </div>
       </div>
     </div>
@@ -72,7 +73,7 @@ const columns: Column<PoolWithStats>[] = [
     align: 'right',
     width: '0.8fr',
     sortValue: (p) => (p.stats.tvlUsd > 0 ? p.stats.volume24hUsd / p.stats.tvlUsd : 0),
-    render: (p) => <span className="tabular text-muted">{p.stats.tvlUsd > 0 ? `${(p.stats.volume24hUsd / p.stats.tvlUsd).toFixed(2)}×` : '—'}</span>,
+    render: (p) => <span className="tabular text-muted">{formatTurnover(p.stats.volume24hUsd, p.stats.tvlUsd)}</span>,
   },
   {
     key: 'feeApr24h',
@@ -113,12 +114,19 @@ function MobilePoolCard({ pool }: { pool: PoolWithStats }) {
   );
 }
 
+// Stable row callbacks (module-level) so DataTable's rows don't get new function props each render.
+const poolKey = (p: PoolWithStats) => p.id;
+const poolRoute = (p: PoolWithStats) => `/pools/${p.id}`;
+const poolLabel = (p: PoolWithStats) => `View ${p.name} pool details`;
+const renderMobileCard = (p: PoolWithStats) => <MobilePoolCard pool={p} />;
+
 export function PoolListPage() {
-  const { status, data: pools = [], error, retry } = useAsync(fetchPools, [], 'Failed to load pools.');
+  const { status, data: pools = [], error, retry } = useAsync(fetchPools, [], { fallbackError: 'Failed to load pools.', cacheKey: 'pools' });
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortState>({ key: 'tvlUsd', dir: 'desc' });
 
-  const query = search.trim().toLowerCase();
+  // Deferred: the input updates immediately while re-filtering 50 rows happens at lower priority.
+  const query = useDeferredValue(search.trim().toLowerCase());
   const filtered = useMemo(
     () =>
       query
@@ -140,7 +148,7 @@ export function PoolListPage() {
     return { tvl, vol, fees };
   }, [pools]);
 
-  const sortKeyForControl = (SORT_OPTIONS.some((o) => o.value === sort.key) ? sort.key : 'tvlUsd') as SortKey;
+  const sortKeyForControl = SORT_OPTIONS.find((o) => o.value === sort.key)?.value;
 
   return (
     <div className="page-enter space-y-6">
@@ -172,7 +180,7 @@ export function PoolListPage() {
             <StatTile variant="hero" label="Total TVL" value={formatUsdCompact(totals.tvl)} hint={`across ${pools.length} pools`} />
             <StatTile label="Volume 24h" value={formatUsdCompact(totals.vol)} />
             <StatTile label="Fees 24h" value={formatUsdCompact(totals.fees)} hint="paid to LPs" />
-            <StatTile label="Avg. turnover" value={totals.tvl > 0 ? `${(totals.vol / totals.tvl).toFixed(2)}×` : '—'} hint="volume ÷ TVL" />
+            <StatTile label="Avg. turnover" value={formatTurnover(totals.vol, totals.tvl)} hint="volume ÷ TVL" />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -198,21 +206,18 @@ export function PoolListPage() {
             label="Meteora DLMM pools"
             columns={columns}
             rows={filtered}
-            rowKey={(p) => p.id}
-            rowTo={(p) => `/pools/${p.id}`}
-            rowLabel={(p) => `View ${p.name} pool details`}
+            rowKey={poolKey}
+            rowTo={poolRoute}
+            rowLabel={poolLabel}
             sort={sort}
             onSortChange={setSort}
-            mobileRow={(p) => <MobilePoolCard pool={p} />}
+            mobileRow={renderMobileCard}
             minWidth={680}
             empty={
               <EmptyState
                 compact
                 icon={
-                  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
-                    <circle cx={11} cy={11} r={7} />
-                    <path d="m20 20-3.5-3.5" />
-                  </svg>
+                  <SearchIcon size={18} />
                 }
                 title={`No pools match “${search.trim()}”`}
                 description="Try a token symbol like SOL or USDC."

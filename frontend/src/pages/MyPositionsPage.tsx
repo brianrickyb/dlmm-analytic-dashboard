@@ -18,6 +18,7 @@ import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../components/ui/StateViews';
 import { Address } from '../components/web3/Address';
 import { cn } from '../components/ui/cn';
+import { WalletIcon } from '../components/ui/icons';
 
 type PnlState =
   | { status: 'idle' }
@@ -32,12 +33,7 @@ function inRange(p: Position) {
   return p.activeBinId >= p.lowerBinId && p.activeBinId <= p.upperBinId;
 }
 
-const WalletIcon = (
-  <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M19 7V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2v-2" />
-    <path d="M21 11h-5a2 2 0 000 4h5v-4z" />
-  </svg>
-);
+const walletIcon = <WalletIcon size={20} />;
 
 export function MyPositionsPage() {
   const { connected, publicKey } = useWallet();
@@ -45,7 +41,9 @@ export function MyPositionsPage() {
   const walletModal = useWalletModal();
   const owner = publicKey?.toBase58();
 
-  const positions = useAsync(() => (owner ? fetchPositions(owner) : Promise.resolve([] as Position[])), [owner, version], 'Failed to load positions.');
+  const positions = useAsync((signal) => (owner ? fetchPositions(owner, signal) : Promise.resolve([] as Position[])), [owner, version], {
+    fallbackError: 'Failed to load positions.',
+  });
 
   const header = (
     <PageHeader
@@ -60,7 +58,7 @@ export function MyPositionsPage() {
       <div className="page-enter space-y-6">
         {header}
         <EmptyState
-          icon={WalletIcon}
+          icon={walletIcon}
           title="Connect a wallet to see your positions"
           description="Meridian only reads your public address — nothing is signed until you add liquidity."
           action={
@@ -90,7 +88,7 @@ export function MyPositionsPage() {
         <ErrorState title="Couldn't load your positions" message={positions.error} onRetry={positions.retry} />
       ) : list.length === 0 ? (
         <EmptyState
-          icon={WalletIcon}
+          icon={walletIcon}
           title="No positions yet"
           description={`This wallet has no DLMM positions on ${NETWORK}. Open a pool and add liquidity to create one.`}
           action={

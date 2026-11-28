@@ -1,5 +1,6 @@
 import { Badge } from './ui/Badge';
 import { ErrorState } from './ui/StateViews';
+import { formatPercent } from '../lib/format';
 import type { DirectionResult, TechnicalSignalResult } from '../types/market';
 
 interface DirectionSignalProps {
@@ -66,7 +67,7 @@ export function DirectionSignal({
               </div>
             </div>
             <Badge variant={directionBadgeVariant(technicalSignal.direction)}>
-              {(technicalSignal.confidence * 100).toFixed(0)}% agreement
+              {formatPercent(technicalSignal.confidence * 100, { digits: 0 })} agreement
             </Badge>
           </div>
           {technicalSignal.reasons.length > 0 && (
@@ -100,7 +101,7 @@ export function DirectionSignal({
               </div>
             </div>
             <Badge variant={direction.direction === 'bullish' ? 'good' : 'critical'}>
-              {(direction.confidence * 100).toFixed(1)}% confidence
+              {formatPercent(direction.confidence * 100, { digits: 1 })} confidence
             </Badge>
           </div>
           <p className="mt-3 text-xs text-muted">

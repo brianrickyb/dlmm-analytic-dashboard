@@ -1,27 +1,14 @@
 import type { MarketSignalResponse, PriceRow } from '../../types/market';
+import { request } from './client';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000';
-
-export async function fetchMarketSignal(symbol: string): Promise<MarketSignalResponse> {
-  const url = new URL(`/api/markets/${symbol}/signal`, API_BASE_URL);
-  const response = await fetch(url.toString());
-  const body = await response.json();
-
-  if (!response.ok) {
-    throw new Error(typeof body?.error === 'string' ? body.error : 'Failed to load market signal.');
-  }
-
-  return body as MarketSignalResponse;
+export function fetchMarketSignal(symbol: string, signal?: AbortSignal): Promise<MarketSignalResponse> {
+  return request<MarketSignalResponse>(`/api/markets/${encodeURIComponent(symbol)}/signal`, { fallback: 'Failed to load market signal.', signal });
 }
 
-export async function fetchMarketHistory(symbol: string): Promise<PriceRow[]> {
-  const url = new URL(`/api/markets/${symbol}/history`, API_BASE_URL);
-  const response = await fetch(url.toString());
-  const body = await response.json();
-
-  if (!response.ok) {
-    throw new Error(typeof body?.error === 'string' ? body.error : 'Failed to load price history.');
-  }
-
-  return (body.history ?? []) as PriceRow[];
+export async function fetchMarketHistory(symbol: string, signal?: AbortSignal): Promise<PriceRow[]> {
+  const body = await request<{ history?: PriceRow[] }>(`/api/markets/${encodeURIComponent(symbol)}/history`, {
+    fallback: 'Failed to load price history.',
+    signal,
+  });
+  return body.history ?? [];
 }

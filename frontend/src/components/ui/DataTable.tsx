@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from './cn';
 import { EmptyState } from './StateViews';
+import { SM_UP, useMediaQuery } from '../../lib/useMediaQuery';
 
 export type SortDir = 'asc' | 'desc';
 export interface SortState {
@@ -15,8 +16,6 @@ export interface Column<T> {
   align?: 'left' | 'right';
   /** Grid track width, e.g. '1.5fr' or '96px'. Defaults to '1fr'. */
   width?: string;
-  /** Hide this column below the `sm` breakpoint (only used when no mobileRow is given). */
-  hideOnMobile?: boolean;
   /** Providing sortValue makes the column sortable. */
   sortValue?: (row: T) => number;
   render: (row: T) => ReactNode;
@@ -94,7 +93,11 @@ export function DataTable<T>({
   const [internalSort, setInternalSort] = useState<SortState | null>(defaultSort ?? null);
   const sort = controlledSort !== undefined ? controlledSort : internalSort;
 
-  const gridTemplateColumns = columns.map((c) => c.width ?? '1fr').join(' ');
+  // Render exactly one layout: the card list on narrow screens (when provided), the grid otherwise.
+  const wide = useMediaQuery(SM_UP);
+  const showCards = Boolean(mobileRow) && !wide;
+
+  const gridTemplateColumns = useMemo(() => columns.map((c) => c.width ?? '1fr').join(' '), [columns]);
 
   const sorted = useMemo(() => {
     if (!sort) return rows;
@@ -114,14 +117,14 @@ export function DataTable<T>({
   const rowClass =
     'grid items-center gap-3 border-b border-line px-4 py-3 text-sm last:border-b-0 transition-colors hover:bg-card2 focus-visible:bg-card2 focus-visible:outline-offset-[-2px]';
 
-  function renderRowShell(row: T, children: ReactNode, extraClass: string, style?: CSSProperties, role: string | undefined = 'row') {
+  function renderRowShell(row: T, children: ReactNode, extraClass: string, style?: CSSProperties, role: 'row' | null = 'row') {
     const href = rowHref?.(row);
     const to = rowTo?.(row);
     const accent = rowAccent?.(row);
     const accentStyle: CSSProperties = accent ? { boxShadow: `inset 2px 0 0 0 ${accent}` } : {};
     const common = {
       'data-testid': role === 'row' ? 'data-row' : 'data-card',
-      role,
+      role: role ?? undefined,
       className: cn(extraClass, (href || to) && 'cursor-pointer'),
       style: { ...style, ...accentStyle },
       'aria-label': rowLabel?.(row),
@@ -149,21 +152,21 @@ export function DataTable<T>({
 
   return (
     <div className={cn('overflow-hidden rounded-lg border border-line bg-card shadow-card', className)}>
-      {mobileRow ? (
-        <div className="divide-y divide-line sm:hidden" role="list" aria-label={label}>
+      {showCards && mobileRow ? (
+        <div className="divide-y divide-line" role="list" aria-label={label}>
           {sorted.map((row) => (
             <div key={rowKey(row)} role="listitem">
-              {renderRowShell(row, mobileRow(row), 'block px-4 py-3 transition-colors hover:bg-card2', undefined, undefined)}
+              {renderRowShell(row, mobileRow(row), 'block px-4 py-3 transition-colors hover:bg-card2', undefined, null)}
             </div>
           ))}
         </div>
-      ) : null}
-      <div className={cn('overflow-x-auto', mobileRow && 'hidden sm:block')}>
+      ) : (
+      <div className="overflow-x-auto">
         <div role="table" aria-label={label} style={{ minWidth }}>
           <div role="rowgroup">
             <div
               role="row"
-              className="sticky top-0 z-[1] grid items-center gap-3 border-b border-line bg-surface px-4 py-2.5"
+              className="grid items-center gap-3 border-b border-line bg-surface px-4 py-2.5"
               style={{ gridTemplateColumns }}
             >
               {columns.map((col) => {
@@ -172,7 +175,6 @@ export function DataTable<T>({
                 const headerClass = cn(
                   'flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wider text-muted',
                   col.align === 'right' && 'justify-end text-right',
-                  col.hideOnMobile && !mobileRow && 'max-sm:hidden',
                 );
                 return (
                   <div
@@ -210,7 +212,7 @@ export function DataTable<T>({
                   <div
                     key={col.key}
                     role="cell"
-                    className={cn('min-w-0', col.align === 'right' && 'text-right', col.hideOnMobile && !mobileRow && 'max-sm:hidden')}
+                    className={cn('min-w-0', col.align === 'right' && 'text-right')}
                   >
                     {col.render(row)}
                   </div>
@@ -222,6 +224,7 @@ export function DataTable<T>({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

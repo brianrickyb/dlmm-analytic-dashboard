@@ -1,10 +1,9 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { WalletPickerModal } from '../../components/web3/WalletPickerModal';
 
 interface WalletModalApi {
   open: () => void;
   close: () => void;
-  isOpen: boolean;
 }
 
 const WalletModalContext = createContext<WalletModalApi | null>(null);
@@ -12,18 +11,20 @@ const WalletModalContext = createContext<WalletModalApi | null>(null);
 /** Hosts the single wallet picker so any page (sidebar, Positions empty state …) can open it. */
 export function WalletModalProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
-  const open = useCallback(() => setIsOpen(true), []);
-  const close = useCallback(() => setIsOpen(false), []);
-  const value = useMemo(() => ({ open, close, isOpen }), [open, close, isOpen]);
+  // Stable API object: opening/closing the picker must not re-render every component that can open it.
+  const api = useMemo<WalletModalApi>(() => ({ open: () => setIsOpen(true), close: () => setIsOpen(false) }), []);
   return (
-    <WalletModalContext.Provider value={value}>
+    <WalletModalContext.Provider value={api}>
       {children}
-      <WalletPickerModal open={isOpen} onClose={close} />
+      {/* Mounted only while open, so it isn't subscribed to wallet-adapter updates the rest of the time. */}
+      {isOpen ? <WalletPickerModal onClose={api.close} /> : null}
     </WalletModalContext.Provider>
   );
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useWalletModal(): WalletModalApi {
-  return useContext(WalletModalContext) ?? { open: () => {}, close: () => {}, isOpen: false };
+  const ctx = useContext(WalletModalContext);
+  if (!ctx) throw new Error('useWalletModal must be used within WalletModalProvider');
+  return ctx;
 }
