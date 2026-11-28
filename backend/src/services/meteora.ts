@@ -51,10 +51,17 @@ export interface MeteoraServiceDeps {
   cacheTtlMs?: number;
   historyCacheTtlMs?: number;
   supabaseAdmin?: SupabaseClient;
+  /** Max wait for the pool_tvl_daily query before treating TVL as unavailable. */
+  tvlTimeoutMs?: number;
+  /** After a TVL failure, skip the query for this long instead of re-waiting on every request. */
+  tvlBackoffMs?: number;
+  logger?: { warn: (msg: string) => void };
 }
 
 const DEFAULT_CACHE_TTL_MS = 60 * 1000;
 const DEFAULT_HISTORY_CACHE_TTL_MS = 5 * 60 * 1000;
+const DEFAULT_TVL_TIMEOUT_MS = 3000;
+const DEFAULT_TVL_BACKOFF_MS = 60 * 1000;
 const METEORA_BASE_URL = 'https://dlmm.datapi.meteora.ag';
 const MIN_TVL_USD = 100_000;
 const MIN_VOLUME_24H_USD = 10_000;
@@ -246,24 +253,41 @@ async function fetchVolumeHistory(fetchImpl: typeof fetch, address: string, days
   return points;
 }
 
+class TvlTimeoutError extends Error {}
+
+/** Returns null when the TVL table couldn't be read (error, unreachable, or too slow). */
 async function fetchTvlRows(
   supabaseAdmin: SupabaseClient,
   address: string,
   days: number,
   now: () => number,
-): Promise<DayPoint<number>[]> {
+  timeoutMs: number,
+): Promise<DayPoint<number>[] | null> {
   const since = new Date(now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  const { data, error } = await supabaseAdmin.from('pool_tvl_daily').select('day, tvl_usd').eq('pool_address', address).gte('day', since);
-  if (error || !data) return [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    // An unreachable database (paused project, DNS failure) otherwise holds the request open for
+    // the OS-level connect timeout — ~7s on Windows — before failing anyway.
+    const query = supabaseAdmin.from('pool_tvl_daily').select('day, tvl_usd').eq('pool_address', address).gte('day', since);
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new TvlTimeoutError(`pool_tvl_daily query exceeded ${timeoutMs}ms`)), timeoutMs);
+    });
+    const { data, error } = await Promise.race([query, timeout]);
+    if (error || !data) return null;
 
-  const points: DayPoint<number>[] = [];
-  for (const row of data as Record<string, unknown>[]) {
-    const day = row.day;
-    const tvlUsd = Number(row.tvl_usd);
-    if (typeof day !== 'string' || Number.isNaN(tvlUsd)) continue;
-    points.push({ day: day.slice(0, 10), value: tvlUsd });
+    const points: DayPoint<number>[] = [];
+    for (const row of data as Record<string, unknown>[]) {
+      const day = row.day;
+      const tvlUsd = Number(row.tvl_usd);
+      if (typeof day !== 'string' || Number.isNaN(tvlUsd)) continue;
+      points.push({ day: day.slice(0, 10), value: tvlUsd });
+    }
+    return points;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
-  return points;
 }
 
 export function createMeteoraService(deps: MeteoraServiceDeps = {}) {
@@ -271,6 +295,9 @@ export function createMeteoraService(deps: MeteoraServiceDeps = {}) {
   const now = deps.now ?? Date.now;
   const cacheTtlMs = deps.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS;
   const historyCacheTtlMs = deps.historyCacheTtlMs ?? DEFAULT_HISTORY_CACHE_TTL_MS;
+  const tvlTimeoutMs = deps.tvlTimeoutMs ?? DEFAULT_TVL_TIMEOUT_MS;
+  const tvlBackoffMs = deps.tvlBackoffMs ?? DEFAULT_TVL_BACKOFF_MS;
+  const logger = deps.logger ?? console;
   const supabaseAdmin =
     deps.supabaseAdmin ??
     (process.env.SUPABASE_URL && process.env.SUPABASE_SECRET_KEY
@@ -279,12 +306,34 @@ export function createMeteoraService(deps: MeteoraServiceDeps = {}) {
 
   let poolsCache: { expiresAt: number; data: PoolWithStats[] } | null = null;
   const historyCache = new Map<string, { expiresAt: number; data: PoolSnapshot[] }>();
+  // In-flight de-duplication: a pool page fires /pools/:id, /history and /news at once; on a cold
+  // cache they would otherwise each trigger their own identical upstream fetch.
+  let poolsInFlight: Promise<PoolWithStats[]> | null = null;
+  const historyInFlight = new Map<string, Promise<PoolSnapshot[]>>();
+  let tvlUnavailableUntil = 0;
 
-  async function getPools(): Promise<PoolWithStats[]> {
-    if (poolsCache && poolsCache.expiresAt > now()) {
-      return poolsCache.data;
+  async function loadTvl(address: string, days: number): Promise<DayPoint<number>[] | null> {
+    if (!supabaseAdmin) return [];
+    if (now() < tvlUnavailableUntil) return null;
+    const rows = await fetchTvlRows(supabaseAdmin, address, days, now, tvlTimeoutMs);
+    if (rows === null) {
+      tvlUnavailableUntil = now() + tvlBackoffMs;
+      logger.warn(`[meteora] pool_tvl_daily unavailable; serving history without TVL for ${Math.round(tvlBackoffMs / 1000)}s`);
     }
+    return rows;
+  }
 
+  function getPools(): Promise<PoolWithStats[]> {
+    if (poolsCache && poolsCache.expiresAt > now()) {
+      return Promise.resolve(poolsCache.data);
+    }
+    poolsInFlight ??= fetchPools().finally(() => {
+      poolsInFlight = null;
+    });
+    return poolsInFlight;
+  }
+
+  async function fetchPools(): Promise<PoolWithStats[]> {
     const raw = await fetchPoolsRaw(fetchImpl);
     const pools = raw
       .map(parsePoolWithStats)
@@ -301,18 +350,27 @@ export function createMeteoraService(deps: MeteoraServiceDeps = {}) {
     return pools.find((p) => p.poolAddress === address) ?? null;
   }
 
-  async function getPoolHistory(address: string, days: number): Promise<PoolSnapshot[]> {
+  function getPoolHistory(address: string, days: number): Promise<PoolSnapshot[]> {
     const cacheKey = `${address}:${days}`;
     const cached = historyCache.get(cacheKey);
     if (cached && cached.expiresAt > now()) {
-      return cached.data;
+      return Promise.resolve(cached.data);
     }
+    let inFlight = historyInFlight.get(cacheKey);
+    if (!inFlight) {
+      inFlight = fetchHistory(address, days, cacheKey).finally(() => historyInFlight.delete(cacheKey));
+      historyInFlight.set(cacheKey, inFlight);
+    }
+    return inFlight;
+  }
 
-    const [ohlcv, volumeHistory, tvlRows] = await Promise.all([
+  async function fetchHistory(address: string, days: number, cacheKey: string): Promise<PoolSnapshot[]> {
+    const [ohlcv, volumeHistory, tvlResult] = await Promise.all([
       fetchOhlcv(fetchImpl, address, days, now),
       fetchVolumeHistory(fetchImpl, address, days, now),
-      supabaseAdmin ? fetchTvlRows(supabaseAdmin, address, days, now) : Promise.resolve([]),
+      loadTvl(address, days),
     ]);
+    const tvlRows = tvlResult ?? [];
 
     const priceByDay = new Map(ohlcv.map((p) => [p.day, p.value]));
     const volumeByDay = new Map(volumeHistory.map((p) => [p.day, p.value]));
@@ -345,7 +403,9 @@ export function createMeteoraService(deps: MeteoraServiceDeps = {}) {
       };
     });
 
-    historyCache.set(cacheKey, { expiresAt: now() + historyCacheTtlMs, data: snapshots });
+    // Don't cache a result degraded by a TVL outage — once the database is back, the next request
+    // (after the back-off) should see real history rather than 5 more minutes of "no history".
+    if (tvlResult !== null) historyCache.set(cacheKey, { expiresAt: now() + historyCacheTtlMs, data: snapshots });
     return snapshots;
   }
 

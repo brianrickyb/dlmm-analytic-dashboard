@@ -231,3 +231,66 @@ describe('createMeteoraService — getPoolHistory merge logic', () => {
     expect(fetchImpl.mock.calls.length).toBe(callsAfterFirst);
   });
 });
+
+describe('createMeteoraService — resilience', () => {
+  const day = (d: string) => `${d}T00:00:00`;
+  function historyFetch() {
+    return vi.fn(async (input: RequestInfo | URL) => {
+      const url = input.toString();
+      const data = url.includes('/ohlcv')
+        ? [{ timestamp_str: day('2026-08-08'), close: 1 }]
+        : [{ timestamp_str: day('2026-08-08'), volume: 10, fees: 1 }];
+      return { ok: true, status: 200, json: async () => ({ data }) } as Response;
+    });
+  }
+  function failingSupabase() {
+    const gte = vi.fn(() => Promise.resolve({ data: null, error: { message: 'fetch failed' } }));
+    return { client: { from: () => ({ select: () => ({ eq: () => ({ gte }) }) }) } as any, gte };
+  }
+  function hangingSupabase() {
+    return { from: () => ({ select: () => ({ eq: () => ({ gte: () => new Promise(() => {}) }) }) }) } as any;
+  }
+
+  it('gives up on a hung TVL query after the timeout instead of waiting for the OS connect timeout', async () => {
+    const service = createMeteoraService({
+      fetchImpl: historyFetch(),
+      now: () => Date.parse('2026-08-10T00:00:00Z'),
+      supabaseAdmin: hangingSupabase(),
+      tvlTimeoutMs: 20,
+      logger: { warn: vi.fn() },
+    });
+    const started = performance.now();
+    await expect(service.getPoolHistory('ADDR1', 90)).resolves.toEqual([]);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it('backs off after a TVL failure and does not cache the degraded result', async () => {
+    let currentTime = Date.parse('2026-08-10T00:00:00Z');
+    const { client, gte } = failingSupabase();
+    const warn = vi.fn();
+    const service = createMeteoraService({ fetchImpl: historyFetch(), now: () => currentTime, supabaseAdmin: client, tvlBackoffMs: 60_000, logger: { warn } });
+
+    await service.getPoolHistory('ADDR1', 90);
+    await service.getPoolHistory('ADDR2', 90);
+    expect(gte).toHaveBeenCalledTimes(1); // second pool skipped the dead database during back-off
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    currentTime += 61_000;
+    await service.getPoolHistory('ADDR1', 90);
+    expect(gte).toHaveBeenCalledTimes(2); // not served from cache, and retried after back-off
+  });
+
+  it('shares one upstream pools fetch between concurrent callers', async () => {
+    const fetchImpl = fakeFetchPools([buildRawPool({})]);
+    const service = createMeteoraService({ fetchImpl, supabaseAdmin: fakeSupabaseAdmin([]) });
+    await Promise.all([service.getPools(), service.getPoolByAddress('ADDR1'), service.getPoolByAddress('ADDR1')]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares one history fetch between concurrent callers for the same pool', async () => {
+    const fetchImpl = historyFetch();
+    const service = createMeteoraService({ fetchImpl, now: () => Date.parse('2026-08-10T00:00:00Z'), supabaseAdmin: fakeSupabaseAdmin([]) });
+    await Promise.all([service.getPoolHistory('ADDR1', 90), service.getPoolHistory('ADDR1', 90)]);
+    expect(fetchImpl).toHaveBeenCalledTimes(2); // ohlcv + volume once, not twice each
+  });
+});
