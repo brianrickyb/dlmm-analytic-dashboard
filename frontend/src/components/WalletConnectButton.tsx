@@ -1,135 +1,115 @@
-import { useEffect, useRef, useState } from 'react';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletReadyState } from '@solana/wallet-adapter-base';
-import { PillButton } from './PillButton';
+import { Button } from './ui/Button';
+import { Menu } from './ui/Menu';
+import { CopyIcon, ExternalIcon, copyToClipboard } from './web3/Address';
+import { explorerUrl, shortenAddress } from '../lib/solana/explorer';
+import { WALLET_CLUSTER, clusterLabel } from '../lib/solana/cluster';
+import { useWalletModal } from '../lib/wallet/WalletModalContext';
+import { useToast } from '../lib/toast/ToastContext';
 
-function shortenAddress(address: string): string {
-  return `${address.slice(0, 4)}…${address.slice(-4)}`;
+function WalletGlyph() {
+  return (
+    <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M19 7V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2v-2" />
+      <path d="M21 11h-5a2 2 0 000 4h5v-4z" />
+    </svg>
+  );
 }
 
-export function WalletConnectButton() {
-  const { wallets, wallet, select, connect, disconnect, connecting, connected, publicKey } = useWallet();
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+export function WalletConnectButton({ block = true }: { block?: boolean }) {
+  const { wallet, connect, disconnect, connecting, connected, publicKey } = useWallet();
+  const modal = useWalletModal();
+  const toast = useToast();
 
-  useEffect(() => {
-    if (!pickerOpen) return;
-
-    function handlePointerDown(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setPickerOpen(false);
-      }
-    }
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setPickerOpen(false);
-    }
-
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [pickerOpen]);
-
-  async function handleConnectClick() {
-    setError(null);
-    const walletReady = wallet && (wallet.readyState === WalletReadyState.Installed || wallet.readyState === WalletReadyState.Loadable);
-    if (walletReady) {
-      try {
-        await connect();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to connect wallet.');
-      }
+  async function handleConnect() {
+    const ready = wallet && (wallet.readyState === WalletReadyState.Installed || wallet.readyState === WalletReadyState.Loadable);
+    if (!ready) {
+      modal.open();
       return;
     }
-    setPickerOpen(true);
-  }
-
-  function handleSelect(w: (typeof wallets)[number]) {
-    // Selecting a wallet whose extension isn't installed would trigger the
-    // adapter's own connect() flow, which redirects the whole tab to the
-    // wallet's install page unprompted. Only ever select wallets we can
-    // actually connect to; uninstalled wallets get an explicit, user-chosen
-    // "Install" link in the picker instead (see render below).
-    if (w.readyState !== WalletReadyState.Installed && w.readyState !== WalletReadyState.Loadable) return;
-    setPickerOpen(false);
-    select(w.adapter.name);
+    try {
+      await connect();
+    } catch {
+      // WalletProvider's onError already surfaces the failure as a toast.
+    }
   }
 
   if (connected && publicKey) {
+    const address = publicKey.toBase58();
     return (
-      <div
-        className="flex items-center gap-2 rounded-lg px-3 py-2"
-        style={{ background: 'var(--green-subtle)', border: '1px solid var(--border)' }}
-      >
-        <div
-          className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md"
-          style={{ background: 'var(--green-subtle)', border: '1px solid var(--green-glow)' }}
-        >
-          <svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth={2}>
-            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" /><circle cx="12" cy="7" r="4" />
-          </svg>
-        </div>
-        <div className="min-w-0">
-          <div className="text-[9px]" style={{ color: 'var(--muted)' }}>CONNECTED</div>
-          <button
-            type="button"
-            onClick={() => disconnect()}
-            className="truncate text-[11px]"
-            style={{ color: 'var(--green)', fontFamily: 'var(--font-mono)' }}
-          >
-            {shortenAddress(publicKey.toBase58())}
-          </button>
-        </div>
-      </div>
+      <Menu
+        placement="top"
+        triggerLabel={`Wallet ${shortenAddress(address)} — open wallet menu`}
+        triggerClassName="flex w-full items-center gap-2.5 rounded-md border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-line2 hover:bg-card2"
+        trigger={
+          <>
+            {wallet?.adapter.icon ? (
+              <img src={wallet.adapter.icon} alt="" width={22} height={22} className="h-[22px] w-[22px] flex-shrink-0 rounded" />
+            ) : (
+              <span className="flex h-[22px] w-[22px] items-center justify-center rounded bg-accent-subtle text-accent">
+                <WalletGlyph />
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block text-2xs text-muted">{wallet?.adapter.name ?? 'Wallet'}</span>
+              <span className="tabular block truncate text-xs font-medium text-fg">{shortenAddress(address)}</span>
+            </span>
+            <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="flex-shrink-0 text-muted" aria-hidden="true">
+              <path d="m7 15 5-5 5 5" />
+            </svg>
+          </>
+        }
+        header={
+          <div className="flex items-center justify-between text-2xs">
+            <span className="text-muted">Connected</span>
+            <span className="flex items-center gap-1.5 font-mono text-fg">
+              <span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden="true" />
+              {clusterLabel(WALLET_CLUSTER)}
+            </span>
+          </div>
+        }
+        items={[
+          {
+            key: 'copy',
+            label: 'Copy address',
+            icon: <CopyIcon copied={false} />,
+            onSelect: () => {
+              void copyToClipboard(address).then((ok) =>
+                toast.show(ok ? { kind: 'success', title: 'Address copied', description: shortenAddress(address, 6) } : { kind: 'error', title: 'Could not copy', description: 'Your browser blocked clipboard access.' }),
+              );
+            },
+          },
+          { key: 'explorer', label: 'View on Solscan', icon: <ExternalIcon />, href: explorerUrl('address', address) },
+          {
+            key: 'change',
+            label: 'Change wallet',
+            icon: <WalletGlyph />,
+            onSelect: () => {
+              void disconnect().finally(() => modal.open());
+            },
+          },
+          {
+            key: 'disconnect',
+            label: 'Disconnect',
+            danger: true,
+            icon: (
+              <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
+              </svg>
+            ),
+            onSelect: () => {
+              void disconnect().then(() => toast.show({ kind: 'info', title: 'Wallet disconnected' }));
+            },
+          },
+        ]}
+      />
     );
   }
 
   return (
-    <div className="relative" ref={containerRef}>
-      <PillButton variant="solid" onClick={handleConnectClick} disabled={connecting} className="text-sm">
-        {connecting ? 'Connecting...' : 'Connect Wallet'}
-      </PillButton>
-      {error ? (
-        <p className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs" style={{ color: 'var(--red)' }}>
-          {error}
-        </p>
-      ) : null}
-      {pickerOpen ? (
-        <div
-          className="absolute bottom-full left-0 z-10 mb-1 rounded-xl border text-sm"
-          style={{ borderColor: 'var(--border)', background: 'var(--card)' }}
-        >
-          {wallets.map((w) => {
-            const installed = w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable;
-            return installed ? (
-              <button
-                key={w.adapter.name}
-                type="button"
-                onClick={() => handleSelect(w)}
-                className="block w-full px-3 py-1.5 text-left"
-                style={{ color: 'var(--text)' }}
-              >
-                {w.adapter.name}
-              </button>
-            ) : (
-              <a
-                key={w.adapter.name}
-                href={w.adapter.url}
-                target="_blank"
-                rel="noreferrer"
-                className="flex w-full items-center justify-between gap-3 px-3 py-1.5"
-                style={{ color: 'var(--muted)' }}
-              >
-                <span>{w.adapter.name}</span>
-                <span className="text-xs">Install ↗</span>
-              </a>
-            );
-          })}
-        </div>
-      ) : null}
-    </div>
+    <Button variant="primary" block={block} loading={connecting} onClick={handleConnect} icon={<WalletGlyph />}>
+      {connecting ? 'Connecting…' : 'Connect wallet'}
+    </Button>
   );
 }

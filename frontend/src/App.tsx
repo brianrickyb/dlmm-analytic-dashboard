@@ -4,6 +4,8 @@ import { WalletContextProvider } from './lib/wallet/WalletContextProvider';
 import { PositionsRefreshProvider } from './lib/positionsRefresh';
 import { AuthProvider } from './lib/auth/AuthContext';
 import { ThemeProvider } from './lib/theme/ThemeContext';
+import { ToastProvider } from './lib/toast/ToastContext';
+import { Toaster } from './components/ui/Toaster';
 import { Layout } from './components/Layout';
 import { PoolListPage } from './pages/PoolListPage';
 
@@ -31,6 +33,7 @@ function PageFallback() {
 function App() {
   return (
     <ThemeProvider>
+    <ToastProvider>
     <WalletContextProvider>
       <PositionsRefreshProvider>
         <AuthProvider>
@@ -54,6 +57,8 @@ function App() {
         </AuthProvider>
       </PositionsRefreshProvider>
     </WalletContextProvider>
+    <Toaster />
+    </ToastProvider>
     </ThemeProvider>
   );
 }
