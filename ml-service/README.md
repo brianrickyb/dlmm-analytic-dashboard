@@ -15,6 +15,19 @@ uv sync
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
+### Run in Docker (needed on Windows with Smart App Control)
+
+Smart App Control blocks the unsigned native extensions inside PyPI wheels (pandas, numpy,
+torch), so on such machines the service only runs in a Linux container. From the repo root:
+
+```bash
+docker compose up --build ml-service   # serves on http://localhost:8000, live-reloads app/
+```
+
+The same `Dockerfile` is the production image (Hugging Face Docker Space, port 7860). It installs
+the CPU-only torch wheel on Linux (`[tool.uv.sources]` in `pyproject.toml`) and bakes FinBERT in
+by default. Build with `--build-arg PRELOAD_MODEL=0` to skip that when a model cache is mounted.
+
 ## Test
 
 ```bash

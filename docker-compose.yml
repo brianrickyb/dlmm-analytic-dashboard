@@ -1,0 +1,22 @@
+# Local dev: runs ml-service in a Linux container. On Windows with Smart App Control enabled,
+# native Python wheels (pandas, numpy, torch .pyd files) are unsigned and get blocked, so the
+# service can't run outside a container there. Backend + frontend still run natively.
+services:
+  ml-service:
+    build:
+      context: ./ml-service
+      args:
+        PRELOAD_MODEL: "0" # dev uses the cache volume below instead of baking FinBERT in
+    ports:
+      - "127.0.0.1:8000:7860" # same URL the backend already defaults to (http://localhost:8000)
+    env_file:
+      - path: ./ml-service/.env
+        required: false # set ML_SERVICE_API_KEY here if the backend's .env sets one
+    volumes:
+      - ./ml-service/app:/app/app
+      - ./ml-service/training:/app/training
+      - hf-cache:/app/.cache/huggingface # FinBERT downloads once, survives rebuilds
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860", "--reload"]
+
+volumes:
+  hf-cache:

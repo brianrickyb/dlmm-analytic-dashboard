@@ -6,6 +6,8 @@ from app.model_store import get_direction_model
 
 class FakeDirectionModel:
     feature_columns = ["rsi_14", "ma_crossover", "momentum_10", "volatility_14"]
+    # The route reports the model's training cutoff (DirectionModel.data_through).
+    data_through = "2026-01-30"
 
     def predict(self, prices: list[dict]) -> tuple[str, float, dict[str, float]]:
         if len(prices) < 3:
@@ -39,6 +41,7 @@ def test_predict_direction_returns_bullish_with_confidence_and_features():
             "ma_crossover": 12.5,
             "momentum_10": 8.4,
             "volatility_14": 0.021,
+            "model_data_through": "2026-01-30",
         }
     finally:
         app.dependency_overrides.clear()

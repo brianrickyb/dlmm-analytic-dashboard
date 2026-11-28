@@ -38,3 +38,18 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+
+  ml-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: ml-service/uv.lock
+      - run: uv sync --frozen # Python from .python-version; CPU-only torch on Linux
+      - run: uv run python -m compileall -q app training
+      - run: uv run pytest -q
