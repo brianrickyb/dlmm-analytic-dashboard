@@ -22,12 +22,11 @@
       name="description"
       content="Meridian — one dark terminal for Meteora DLMM pools on Solana, crypto news sentiment, a perp screener, and gold & forex market signals."
     />
-    <!-- Security: prevent browser from MIME-sniffing the response away from Content-Type -->
-    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
-    <!-- Security: prevent clickjacking -->
-    <meta http-equiv="X-Frame-Options" content="DENY" />
-    <!-- Security: XSS protection (legacy but still useful for older browsers) -->
-    <meta http-equiv="X-XSS-Protection" content="1; mode=block" />
+    <!-- Security headers (X-Frame-Options, X-Content-Type-Options, Referrer-Policy …) are only honored
+         as real HTTP response headers — browsers ignore or reject them in <meta> (X-Frame-Options in
+         a meta tag logs a console error). They're sent by the Vite dev/preview servers (vite.config.ts)
+         and must be configured on the production host. -->
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <!-- Security: forbid robots from indexing this dashboard -->
     <meta name="robots" content="noindex, nofollow" />
     <title>Meridian — Solana DeFi &amp; Market Analytics</title>

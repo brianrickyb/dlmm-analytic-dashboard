@@ -6,8 +6,24 @@ gold & forex signal page. Three services run concurrently from the repo root:
 
 ```
 npm install          # once at the root (concurrently) and in backend/ + frontend/
-npm run dev          # starts all three: backend :4000, frontend :5173, ml-service :8000
+npm run dev          # backend :4000, frontend :5173, ml-service :8000 (in Docker)
+npm run dev:native   # same, but ml-service via `uv run` instead of Docker
 ```
+
+`npm run dev` runs ml-service in a container (`docker-compose.yml`), so Docker Desktop must be
+running. That's deliberate: on Windows with **Smart App Control** on, the unsigned native binaries
+inside Python wheels (pandas, numpy, torch `.pyd` files) are blocked with *"An Application Control
+policy has blocked this file"*, so the service can't run natively there. Linux containers aren't
+subject to that policy. On macOS/Linux, or Windows without Smart App Control, `npm run dev:native`
+works too. The first container start downloads FinBERT into a named volume; later starts reuse it.
+
+| Pools (dark) | Pools (light) |
+|---|---|
+| ![Pools list, dark theme](docs/screenshots/pools-dark.png) | ![Pools list, light theme](docs/screenshots/pools-light.png) |
+| **Gold & FX signal** | **Screener** |
+| ![XAU/USD market signal](docs/screenshots/markets-xau.png) | ![Screener](docs/screenshots/screener.png) |
+
+<p align="center"><img src="docs/screenshots/pools-mobile.png" alt="Pools list on mobile" width="260" /></p>
 
 ## Features
 
@@ -22,9 +38,9 @@ npm run dev          # starts all three: backend :4000, frontend :5173, ml-servi
 
 | Service | Stack | Role |
 |---|---|---|
-| `frontend/` | React 19, Vite, Tailwind v4, Vitest (+ jsdom/@testing-library) | Dark-terminal dashboard: pools, screener, news, positions, auth pages, `/markets/:symbol` gold + FX signal pages |
+| `frontend/` | React 19, Vite, Tailwind v4, Vitest (+ jsdom/@testing-library) | Dashboard with dark and light themes: pools, screener, news, positions, auth pages, `/markets/:symbol` gold + FX signal pages. Shared UI primitives in `src/components/ui/`, Web3 parts (address chip, token logos, network badge, wallet menu) in `src/components/web3/` |
 | `backend/` | Fastify 5, TypeScript (Node 22), Vitest | REST API. Reads Meteora/DLMM SDK on-chain data, RSS news, FRED fundamentals, Yahoo Finance OHLCV; proxies ML inference to ml-service; Supabase admin for persistence |
-| `ml-service/` | Python 3.14, FastAPI, uv | Serves the self-trained XAU direction model (`/predict/direction`) and FinBERT sentiment (`/predict/sentiment`) |
+| `ml-service/` | Python 3.12, FastAPI, uv, Docker (CPU-only torch on Linux) | Serves the self-trained XAU direction model (`/predict/direction`) and FinBERT sentiment (`/predict/sentiment`) |
 | `db/` | Postgres (Supabase) | `schema.sql` is the LIVE schema — `pool_tvl_daily` and `position_cost_basis`. The partitioned time-series design lives in `schema.aspirational.sql` (archived, never applied) |
 
 Data flow highlights:

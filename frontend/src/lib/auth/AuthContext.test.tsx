@@ -116,14 +116,24 @@ describe('AuthProvider', () => {
     await waitFor(() => expect(screen.getByText('no-session')).toBeInTheDocument());
   });
 
-  it('unsubscribes the auth listener on unmount', () => {
+  it('unsubscribes the auth listener on unmount', async () => {
     authMocks.getSession.mockResolvedValue({ data: { session: null } });
     const unsubscribe = vi.fn();
     authMocks.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe } } });
 
     const { unmount } = renderAuth();
+    // supabase-js is loaded lazily, so the listener attaches once that import resolves.
+    await waitFor(() => expect(authMocks.onAuthStateChange).toHaveBeenCalled());
     unmount();
 
     expect(unsubscribe).toHaveBeenCalled();
+  });
+
+  it('never subscribes if unmounted before the lazy Supabase client loads', async () => {
+    authMocks.onAuthStateChange.mockClear();
+    const { unmount } = renderAuth();
+    unmount();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(authMocks.onAuthStateChange).not.toHaveBeenCalled();
   });
 });

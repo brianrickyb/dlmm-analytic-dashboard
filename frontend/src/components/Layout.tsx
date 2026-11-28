@@ -190,7 +190,7 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
       <nav aria-label="Main" className="flex flex-1 flex-col gap-5 overflow-y-auto">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <p className="mb-1.5 px-2.5 text-2xs font-semibold uppercase tracking-[0.12em] text-muted/80">{group.label}</p>
+            <p className="mb-1.5 px-2.5 text-2xs font-semibold uppercase tracking-[0.12em] text-muted">{group.label}</p>
             <ul className="flex flex-col gap-0.5">
               {group.links.map((link) => (
                 <li key={link.to}>

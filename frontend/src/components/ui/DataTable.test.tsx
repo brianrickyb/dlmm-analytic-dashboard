@@ -71,8 +71,14 @@ describe('DataTable', () => {
     expect(rowNames()).toEqual(['Alpha', 'Gamma', 'Beta']);
   });
 
-  it('renders in-app rows as links when rowTo is given', () => {
+  it('keeps rows as role="row" and puts the link inside, covering the row', () => {
     renderTable({ rowTo: (r) => `/x/${r.id}`, rowLabel: (r) => `Open ${r.name}` });
-    expect(screen.getByLabelText('Open Alpha')).toHaveAttribute('href', '/x/a');
+    const link = screen.getByRole('link', { name: 'Open Alpha' });
+    expect(link).toHaveAttribute('href', '/x/a');
+    expect(link.closest('[role="row"]')).not.toBeNull();
+    expect(link.tagName).toBe('A');
+    // One link per row (a single Tab stop), never an <a role="row">.
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(document.querySelector('a[role="row"]')).toBeNull();
   });
 });

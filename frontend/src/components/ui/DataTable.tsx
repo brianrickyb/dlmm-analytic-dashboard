@@ -115,48 +115,39 @@ export function DataTable<T>({
   }
 
   const rowClass =
-    'grid items-center gap-3 border-b border-line px-4 py-3 text-sm last:border-b-0 transition-colors hover:bg-card2 focus-visible:bg-card2 focus-visible:outline-offset-[-2px]';
+    'relative grid items-center gap-3 border-b border-line px-4 py-3 text-sm last:border-b-0 transition-colors hover:bg-card2 ' +
+    // Keyboard focus lands on the row's link; highlight the whole row while it has it.
+    'has-[a:focus-visible]:bg-card2 has-[a:focus-visible]:outline has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-accent';
 
-  function renderRowShell(row: T, children: ReactNode, extraClass: string, style?: CSSProperties, role: 'row' | null = 'row') {
+  /**
+   * A link that covers its whole positioned ancestor (the "stretched link" pattern). Rows stay
+   * real `role="row"` elements — an <a role="row"> is invalid ARIA — while still being
+   * clickable anywhere and reachable with one Tab stop.
+   */
+  function rowLink(row: T, children: ReactNode, stretchClass: string) {
     const href = rowHref?.(row);
     const to = rowTo?.(row);
-    const accent = rowAccent?.(row);
-    const accentStyle: CSSProperties = accent ? { boxShadow: `inset 2px 0 0 0 ${accent}` } : {};
-    const common = {
-      'data-testid': role === 'row' ? 'data-row' : 'data-card',
-      role: role ?? undefined,
-      className: cn(extraClass, (href || to) && 'cursor-pointer'),
-      style: { ...style, ...accentStyle },
-      'aria-label': rowLabel?.(row),
-    };
-    if (to) {
-      return (
-        <Link key={rowKey(row)} to={to} {...common}>
-          {children}
-        </Link>
-      );
-    }
-    if (href) {
-      return (
-        <a key={rowKey(row)} href={href} target="_blank" rel="noopener noreferrer" {...common}>
-          {children}
-        </a>
-      );
-    }
-    return (
-      <div key={rowKey(row)} {...common}>
-        {children}
-      </div>
-    );
+    const props = { 'aria-label': rowLabel?.(row), className: cn(stretchClass, 'focus-visible:outline-none') };
+    if (to) return <Link to={to} {...props}>{children}</Link>;
+    if (href) return <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>;
+    return children;
   }
+
+  function accentStyle(row: T): CSSProperties | undefined {
+    const accent = rowAccent?.(row);
+    return accent ? { boxShadow: `inset 2px 0 0 0 ${accent}` } : undefined;
+  }
+
+  const linked = Boolean(rowHref || rowTo);
 
   return (
     <div className={cn('overflow-hidden rounded-lg border border-line bg-card shadow-card', className)}>
       {showCards && mobileRow ? (
         <div className="divide-y divide-line" role="list" aria-label={label}>
           {sorted.map((row) => (
-            <div key={rowKey(row)} role="listitem">
-              {renderRowShell(row, mobileRow(row), 'block px-4 py-3 transition-colors hover:bg-card2', undefined, null)}
+            // A list item may contain an ordinary link, so cards link directly (no stretching needed).
+            <div key={rowKey(row)} role="listitem" data-testid="data-card" style={accentStyle(row)}>
+              {linked ? rowLink(row, mobileRow(row), 'block px-4 py-3 transition-colors hover:bg-card2 focus-visible:bg-card2') : <div className="px-4 py-3">{mobileRow(row)}</div>}
             </div>
           ))}
         </div>
@@ -205,22 +196,22 @@ export function DataTable<T>({
             </div>
           </div>
           <div role="rowgroup">
-            {sorted.map((row) =>
-              renderRowShell(
-                row,
-                columns.map((col) => (
-                  <div
-                    key={col.key}
-                    role="cell"
-                    className={cn('min-w-0', col.align === 'right' && 'text-right')}
-                  >
-                    {col.render(row)}
+            {sorted.map((row) => (
+              <div
+                key={rowKey(row)}
+                role="row"
+                data-testid="data-row"
+                className={cn(rowClass, linked && 'cursor-pointer')}
+                style={{ gridTemplateColumns, ...accentStyle(row) }}
+              >
+                {columns.map((col, i) => (
+                  <div key={col.key} role="cell" className={cn('min-w-0', col.align === 'right' && 'text-right')}>
+                    {/* The first cell carries the row's link, stretched over the whole row. */}
+                    {i === 0 && linked ? rowLink(row, col.render(row), 'before:absolute before:inset-0') : col.render(row)}
                   </div>
-                )),
-                rowClass,
-                { gridTemplateColumns },
-              ),
-            )}
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       </div>

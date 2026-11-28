@@ -1,0 +1,5 @@
+# Matches the <meta name="robots" content="noindex, nofollow"> in index.html.
+# For a public launch where search visibility is wanted, change this to "Allow: /"
+# and remove that meta tag.
+User-agent: *
+Disallow: /

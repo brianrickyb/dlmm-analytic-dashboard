@@ -20,10 +20,14 @@ export default defineConfig({
           if (!id.includes('node_modules')) return undefined;
           if (id.includes('@solana') || id.includes('buffer')) return 'vendor-solana';
           if (id.includes('@supabase')) return 'vendor-supabase';
-          // recharts pulls the d3 stack with it — big enough to warrant its own chunk
-          if (id.includes('recharts') || id.includes('victory-vendor') || id.includes('/d3-')) return 'vendor-recharts';
+          // recharts (+ d3, redux-toolkit, immer …) is deliberately NOT a named group: it's only used
+          // by the lazy PoolDetail route, so the bundler keeps it in that route's chunk. As a manual
+          // group it also captured eventemitter3 — which @solana/web3.js shares — and that one
+          // shared module made the entire ~340 kB chart stack load on every page.
           if (id.includes('react-router') || id.includes('/react-dom/') || id.includes('scheduler')) return 'vendor-react';
-          return 'vendor-misc';
+          // No catch-all chunk: anything else is placed with whatever imports it, so dependencies
+          // of lazy routes (e.g. recharts' redux-toolkit/immer/es-toolkit) stay lazy too.
+          return undefined;
         },
       },
     },
