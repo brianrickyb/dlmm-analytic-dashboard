@@ -2,8 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="color-scheme" content="dark" />
-    <style>html{background:#070c0a}</style>
+    <meta name="color-scheme" content="dark light" />
+    <!-- Apply the saved/system theme before first paint so there is no flash of the wrong theme.
+         Mirrors resolveInitialTheme() in src/lib/theme/ThemeContext.tsx. -->
+    <script>
+      (function () {
+        var t;
+        try { t = localStorage.getItem('meridian-theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
+    <style>html{background:#070c0a}html[data-theme='light']{background:#f4f7f5}</style>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta

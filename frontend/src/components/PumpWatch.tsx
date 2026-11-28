@@ -1,5 +1,5 @@
 import type { PumpCandidate } from '../types/screener';
-import { formatPercent, formatUsdCompact } from '../lib/format';
+import { formatAge, formatPercent, formatUsdCompact } from '../lib/format';
 import { Badge } from './Badge';
 import { PillButton } from './PillButton';
 import { ScreenerTable, type ScreenerColumn } from './ScreenerTable';
@@ -9,14 +9,6 @@ interface PumpWatchProps {
   candidates: PumpCandidate[];
   errorMessage?: string;
   onRetry: () => void;
-}
-
-function poolAge(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const hours = Math.floor(diffMs / 3_600_000);
-  if (hours < 1) return '<1h old';
-  if (hours < 24) return `${hours}h old`;
-  return `${Math.floor(hours / 24)}d old`;
 }
 
 const columns: ScreenerColumn<PumpCandidate>[] = [
@@ -68,7 +60,7 @@ const columns: ScreenerColumn<PumpCandidate>[] = [
     sortValue: (candidate) => -new Date(candidate.poolCreatedAt).getTime(),
     render: (candidate) => (
       <span className="tabular-nums text-xs" style={{ color: 'var(--muted)', fontFamily: 'var(--font-mono)' }}>
-        {poolAge(candidate.poolCreatedAt)}
+        {formatAge(candidate.poolCreatedAt)}
       </span>
     ),
   },

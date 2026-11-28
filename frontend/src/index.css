@@ -1,52 +1,150 @@
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
-@theme {
+/*
+ * Meridian design tokens — "refined terminal".
+ *
+ * The raw palette lives in plain custom properties (--bg, --card, --green …) so it can be
+ * swapped per theme via [data-theme]. `@theme inline` then exposes them as Tailwind
+ * utilities (bg-card, text-muted, border-line, hover:border-accent …) that resolve to the
+ * *current* theme's values at runtime rather than being frozen at build time.
+ */
+@theme inline {
   --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-card2: var(--card2);
+  --color-line: var(--border);
+  --color-line2: var(--border2);
+  --color-accent: var(--green);
+  --color-accent-fg: var(--green-fg);
+  --color-accent-subtle: var(--green-subtle);
+  --color-accent-glow: var(--green-glow);
+  --color-fg: var(--text);
+  --color-muted: var(--muted);
+  --color-dim: var(--dim);
+  --color-danger: var(--red);
+  --color-danger-subtle: var(--red-muted);
+  --color-warn: var(--amber);
+  --color-warn-subtle: var(--amber-muted);
+  --color-series-blue: var(--series-blue);
+  --color-series-violet: var(--series-violet);
+  --color-overlay: var(--overlay);
+
+  /* Type scale — nothing below 11px. */
+  --text-2xs: 11px;
+  --text-2xs--line-height: 1.4;
+  --text-xs: 12px;
+  --text-xs--line-height: 1.45;
+  --text-sm: 13px;
+  --text-sm--line-height: 1.5;
+  --text-base: 14px;
+  --text-base--line-height: 1.55;
+  --text-lg: 16px;
+  --text-lg--line-height: 1.5;
+  --text-xl: 20px;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 28px;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 36px;
+  --text-3xl--line-height: 1.1;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  --shadow-card: var(--shadow-card-v);
+  --shadow-pop: var(--shadow-pop-v);
 }
 
-:root {
+:root,
+[data-theme='dark'] {
   color-scheme: dark;
-  --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --bg: #070c0a;
-  --surface: #0d1410;
-  --card: #111916;
-  --card2: #162019;
-  --border: #1a2b1e;
-  --border2: #213328;
+  --surface: #0b120e;
+  --card: #101814;
+  --card2: #15201a;
+  --border: #1b2c21;
+  --border2: #24392c;
 
   --green: #00d47e;
   --green-glow: rgba(0, 212, 126, 0.18);
-  --green-subtle: rgba(0, 212, 126, 0.07);
+  --green-subtle: rgba(0, 212, 126, 0.08);
   --green-gradient-end: #00845c;
-  --green-fg: #000;
+  --green-fg: #02130b;
 
-  --text: #e2ede5;
-  --muted: #6f8e78;
-  --dim: #2e4234;
+  --text: #e4efe7;
+  --muted: #7e9c87;
+  --dim: #3a5242;
 
-  --red: #ff4d6a;
-  --red-muted: rgba(255, 77, 106, 0.1);
+  --red: #ff5c76;
+  --red-muted: rgba(255, 92, 118, 0.1);
   --amber: #f5a623;
   --amber-muted: rgba(245, 166, 35, 0.1);
 
   --series-blue: #3b9eff;
   --series-violet: #9085e9;
+
+  --overlay: rgba(0, 0, 0, 0.55);
+  --shadow-card-v: 0 1px 0 rgba(255, 255, 255, 0.02) inset, 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-pop-v: 0 12px 32px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--border2);
 }
 
-::selection { background: rgba(0, 212, 126, 0.2); }
+[data-theme='light'] {
+  color-scheme: light;
 
-::-webkit-scrollbar { width: 3px; height: 3px; }
+  --bg: #f4f7f5;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card2: #eef3f0;
+  --border: #dde6e0;
+  --border2: #c9d6ce;
+
+  /* Darker green on light surfaces so accent text stays >= 4.5:1. */
+  --green: #00804c;
+  --green-glow: rgba(0, 128, 76, 0.18);
+  --green-subtle: rgba(0, 128, 76, 0.08);
+  --green-gradient-end: #00603a;
+  --green-fg: #ffffff;
+
+  --text: #0e1a13;
+  --muted: #52695b;
+  --dim: #a9bcb0;
+
+  --red: #c8243f;
+  --red-muted: rgba(200, 36, 63, 0.08);
+  --amber: #a05f00;
+  --amber-muted: rgba(160, 95, 0, 0.1);
+
+  --series-blue: #1f6fd1;
+  --series-violet: #6a5acd;
+
+  --overlay: rgba(14, 26, 19, 0.35);
+  --shadow-card-v: 0 1px 2px rgba(14, 26, 19, 0.05), 0 1px 3px rgba(14, 26, 19, 0.04);
+  --shadow-pop-v: 0 12px 32px -8px rgba(14, 26, 19, 0.18), 0 0 0 1px var(--border2);
+}
+
+::selection { background: var(--green-glow); }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* One focus treatment everywhere: keyboard users get a clear accent ring, mouse users don't. */
+:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 
 @keyframes pulse-dot {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 212, 126, 0.4); }
-  50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(0, 212, 126, 0); }
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--green-glow); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 4px transparent; }
 }
 
 @keyframes fade-in {
@@ -54,12 +152,42 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
 .page-enter { animation: fade-in 0.2s ease forwards; }
+.toast-enter { animation: toast-in 0.18s ease-out; }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--card2) 0%, var(--border) 50%, var(--card2) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.tabular { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html { background: var(--bg); }
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
+  font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }

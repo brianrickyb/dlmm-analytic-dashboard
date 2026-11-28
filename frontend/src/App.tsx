@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { WalletContextProvider } from './lib/wallet/WalletContextProvider';
 import { PositionsRefreshProvider } from './lib/positionsRefresh';
 import { AuthProvider } from './lib/auth/AuthContext';
+import { ThemeProvider } from './lib/theme/ThemeContext';
 import { Layout } from './components/Layout';
 import { PoolListPage } from './pages/PoolListPage';
 
@@ -29,6 +30,7 @@ function PageFallback() {
 
 function App() {
   return (
+    <ThemeProvider>
     <WalletContextProvider>
       <PositionsRefreshProvider>
         <AuthProvider>
@@ -52,6 +54,7 @@ function App() {
         </AuthProvider>
       </PositionsRefreshProvider>
     </WalletContextProvider>
+    </ThemeProvider>
   );
 }
 

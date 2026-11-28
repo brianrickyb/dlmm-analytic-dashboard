@@ -1,5 +1,6 @@
 import { useTradingViewWidget } from '../lib/useTradingViewWidget';
 import { PillButton } from './PillButton';
+import { useTheme } from '../lib/theme/ThemeContext';
 
 const SCRIPT_SRC = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';
 
@@ -17,9 +18,10 @@ const SYMBOLS = [
 const TICKER_HEIGHT = 46;
 
 export function TradingViewTickerTape() {
+  const { theme } = useTheme();
   const { containerRef, status, retry } = useTradingViewWidget(SCRIPT_SRC, {
     symbols: SYMBOLS,
-    colorTheme: 'dark',
+    colorTheme: theme,
     locale: 'en',
     isTransparent: false,
     displayMode: 'adaptive',

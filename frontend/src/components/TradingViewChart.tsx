@@ -1,7 +1,16 @@
 import { useTradingViewWidget } from '../lib/useTradingViewWidget';
 import { PillButton } from './PillButton';
+import { useTheme } from '../lib/theme/ThemeContext';
 
 const SCRIPT_SRC = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+
+// TradingView's widget config renders inside a cross-origin iframe, so it can't read this
+// app's CSS custom properties -- these values mirror the --card / --border tokens in
+// src/index.css for each theme. Keep them in sync when the palette changes.
+const WIDGET_PALETTE = {
+  dark: { background: '#101814', grid: 'rgba(27, 44, 33, 0.5)' },
+  light: { background: '#ffffff', grid: 'rgba(221, 230, 224, 0.8)' },
+} as const;
 
 interface TradingViewChartProps {
   symbol: string;
@@ -9,20 +18,19 @@ interface TradingViewChartProps {
 }
 
 export function TradingViewChart({ symbol, height = 480 }: TradingViewChartProps) {
-  // TradingView's widget config renders inside a cross-origin iframe, so it can't read this
-  // app's CSS custom properties -- these hex/rgba values are hand-picked to approximate the
-  // dark-terminal palette in frontend/src/index.css (--card, --border), not a stray hardcoded
-  // color that slipped past the token migration.
+  const { theme } = useTheme();
+  const palette = WIDGET_PALETTE[theme];
+  // Changing theme changes the config JSON, which remounts the widget with the new colors.
   const { containerRef, status, retry } = useTradingViewWidget(SCRIPT_SRC, {
     autosize: true,
     symbol,
     interval: 'D',
     timezone: 'Etc/UTC',
-    theme: 'dark',
+    theme,
     style: '1',
     locale: 'en',
-    backgroundColor: '#0d1410',
-    gridColor: 'rgba(26, 43, 30, 0.5)',
+    backgroundColor: palette.background,
+    gridColor: palette.grid,
     hide_top_toolbar: false,
     hide_legend: false,
     allow_symbol_change: false,
