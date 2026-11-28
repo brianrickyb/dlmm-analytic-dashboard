@@ -1,131 +1,233 @@
-import { useEffect, useMemo, useState } from 'react';
-import { PoolTable } from '../components/PoolTable';
-import { StatTile } from '../components/StatTile';
-import { PillButton } from '../components/PillButton';
+import { useMemo, useState } from 'react';
 import { fetchPools } from '../lib/api/pools';
-import { formatUsdCompact } from '../lib/format';
+import { formatPercent, formatUsdCompact } from '../lib/format';
+import { useAsync } from '../lib/useAsync';
 import type { PoolWithStats } from '../types/pool';
+import { PageHeader } from '../components/ui/PageHeader';
+import { StatTile } from '../components/ui/Stat';
+import { SearchInput } from '../components/ui/Input';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { DataTable, type Column, type SortState } from '../components/ui/DataTable';
+import { Skeleton, SkeletonRows, SkeletonTiles } from '../components/ui/Skeleton';
+import { EmptyState, ErrorState } from '../components/ui/StateViews';
+import { Button } from '../components/ui/Button';
+import { Badge } from '../components/ui/Badge';
+import { PairLogo } from '../components/web3/TokenLogo';
+import { Tooltip } from '../components/Tooltip';
 
 type SortKey = 'tvlUsd' | 'volume24hUsd' | 'feeApr24h';
 
-const SORT_LABELS: Record<SortKey, string> = {
-  tvlUsd: 'TVL',
-  volume24hUsd: 'Volume',
-  feeApr24h: 'APR',
-};
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: 'tvlUsd', label: 'TVL' },
+  { value: 'volume24hUsd', label: 'Volume' },
+  { value: 'feeApr24h', label: 'APR' },
+];
+
+// Fee APR bands — a quick visual read of "is this pool paying", not a recommendation.
+function aprTone(apr: number): string {
+  if (apr >= 50) return 'var(--green)';
+  if (apr >= 10) return 'var(--text)';
+  return 'var(--muted)';
+}
+
+function PoolIdentity({ pool }: { pool: PoolWithStats }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <PairLogo tokenX={pool.tokenX} tokenY={pool.tokenY} size={26} />
+      <div className="min-w-0">
+        <div className="truncate font-semibold text-fg">{pool.name}</div>
+        <div className="mt-0.5 flex items-center gap-1.5 text-2xs text-muted">
+          <span className="tabular">bin {pool.binStep}</span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular">fee {(pool.baseFeeBps / 100).toFixed(2)}%</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const columns: Column<PoolWithStats>[] = [
+  { key: 'pool', header: 'Pool', width: '2.2fr', render: (p) => <PoolIdentity pool={p} /> },
+  {
+    key: 'tvlUsd',
+    header: (
+      <Tooltip termKey="tvl" interactive={false}>
+        TVL
+      </Tooltip>
+    ),
+    align: 'right',
+    sortValue: (p) => p.stats.tvlUsd,
+    render: (p) => <span className="tabular text-fg">{formatUsdCompact(p.stats.tvlUsd)}</span>,
+  },
+  {
+    key: 'volume24hUsd',
+    header: 'Volume 24h',
+    align: 'right',
+    sortValue: (p) => p.stats.volume24hUsd,
+    render: (p) => <span className="tabular text-fg">{formatUsdCompact(p.stats.volume24hUsd)}</span>,
+  },
+  {
+    key: 'turnover',
+    header: 'Vol / TVL',
+    align: 'right',
+    width: '0.8fr',
+    sortValue: (p) => (p.stats.tvlUsd > 0 ? p.stats.volume24hUsd / p.stats.tvlUsd : 0),
+    render: (p) => <span className="tabular text-muted">{p.stats.tvlUsd > 0 ? `${(p.stats.volume24hUsd / p.stats.tvlUsd).toFixed(2)}×` : '—'}</span>,
+  },
+  {
+    key: 'feeApr24h',
+    header: (
+      <Tooltip termKey="feeApr" interactive={false}>
+        Fee APR
+      </Tooltip>
+    ),
+    align: 'right',
+    sortValue: (p) => p.stats.feeApr24h,
+    render: (p) => (
+      <span className="tabular font-semibold" style={{ color: aprTone(p.stats.feeApr24h) }}>
+        {formatPercent(p.stats.feeApr24h)}
+      </span>
+    ),
+  },
+];
+
+function MobilePoolCard({ pool }: { pool: PoolWithStats }) {
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <PoolIdentity pool={pool} />
+        <span className="tabular text-sm font-semibold" style={{ color: aprTone(pool.stats.feeApr24h) }}>
+          {formatPercent(pool.stats.feeApr24h)}
+          <span className="ml-1 text-2xs font-normal text-muted">APR</span>
+        </span>
+      </div>
+      <div className="flex gap-4 text-xs">
+        <span className="text-muted">
+          TVL <span className="tabular text-fg">{formatUsdCompact(pool.stats.tvlUsd)}</span>
+        </span>
+        <span className="text-muted">
+          Vol 24h <span className="tabular text-fg">{formatUsdCompact(pool.stats.volume24hUsd)}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export function PoolListPage() {
-  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
-  const [pools, setPools] = useState<PoolWithStats[]>([]);
-  const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
-  const [requestId, setRequestId] = useState(0);
+  const { status, data: pools = [], error, retry } = useAsync(fetchPools, [], 'Failed to load pools.');
   const [search, setSearch] = useState('');
-  const [sortKey, setSortKey] = useState<SortKey>('tvlUsd');
+  const [sort, setSort] = useState<SortState>({ key: 'tvlUsd', dir: 'desc' });
 
-  useEffect(() => {
-    let cancelled = false;
-    setStatus('loading');
-
-    fetchPools()
-      .then((result) => {
-        if (cancelled) return;
-        setPools(result);
-        setStatus('ready');
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setErrorMessage(err instanceof Error ? err.message : 'Failed to load pools.');
-        setStatus('error');
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [requestId]);
-
+  const query = search.trim().toLowerCase();
   const filtered = useMemo(
-    () => pools.filter((p) => p.name.toLowerCase().includes(search.toLowerCase())),
-    [pools, search],
+    () =>
+      query
+        ? pools.filter(
+            (p) =>
+              p.name.toLowerCase().includes(query) ||
+              p.tokenX.symbol.toLowerCase().includes(query) ||
+              p.tokenY.symbol.toLowerCase().includes(query) ||
+              p.poolAddress.toLowerCase() === query,
+          )
+        : pools,
+    [pools, query],
   );
 
+  const totals = useMemo(() => {
+    const tvl = pools.reduce((s, p) => s + p.stats.tvlUsd, 0);
+    const vol = pools.reduce((s, p) => s + p.stats.volume24hUsd, 0);
+    const fees = pools.reduce((s, p) => s + p.stats.fees24hUsd, 0);
+    return { tvl, vol, fees };
+  }, [pools]);
+
+  const sortKeyForControl = (SORT_OPTIONS.some((o) => o.value === sort.key) ? sort.key : 'tvlUsd') as SortKey;
+
   return (
-    <div className="page-enter space-y-4">
-      <h1 className="text-2xl font-extrabold tracking-tight" style={{ color: 'var(--text)' }}>
-        Active DLMM Pools
-      </h1>
-      <p className="text-sm" style={{ color: 'var(--muted)' }}>
-        Each row is a Meteora DLMM liquidity pool on Solana, live from Meteora's public API,
-        curated to the top 50 by TVL — hover or tab to the underlined column headers for what
-        each term means.
-      </p>
+    <div className="page-enter space-y-6">
+      <PageHeader
+        eyebrow={
+          <span className="inline-flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" style={{ animation: 'pulse-dot 2s infinite' }} aria-hidden="true" />
+            Live · Meteora DLMM
+          </span>
+        }
+        title="Liquidity pools"
+        description="The top 50 Meteora DLMM pools on Solana by TVL, live from Meteora's public API. Underlined headers explain each term — hover or focus them."
+      />
+
       {status === 'loading' ? (
-        <div className="h-64 animate-pulse rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--card)' }} />
+        <>
+          <SkeletonTiles count={4} />
+          <div className="flex gap-2">
+            <Skeleton className="h-9 w-72" />
+            <Skeleton className="h-9 w-40" />
+          </div>
+          <SkeletonRows rows={8} />
+        </>
       ) : status === 'error' ? (
-        <div className="rounded-xl border p-4 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
-          <p style={{ color: 'var(--red)' }}>{errorMessage}</p>
-          <PillButton onClick={() => setRequestId((n) => n + 1)} className="mt-2 text-xs">
-            Retry
-          </PillButton>
-        </div>
+        <ErrorState title="Couldn't load pools" message={error} onRetry={retry} />
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-3">
-            <StatTile
-              label="Total TVL"
-              value={formatUsdCompact(pools.reduce((sum, p) => sum + p.stats.tvlUsd, 0))}
-              variant="hero"
-            />
-            <StatTile label="24h Volume" value={formatUsdCompact(pools.reduce((sum, p) => sum + p.stats.volume24hUsd, 0))} />
-            <StatTile label="Active Pools" value={String(pools.length)} />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatTile variant="hero" label="Total TVL" value={formatUsdCompact(totals.tvl)} hint={`across ${pools.length} pools`} />
+            <StatTile label="Volume 24h" value={formatUsdCompact(totals.vol)} />
+            <StatTile label="Fees 24h" value={formatUsdCompact(totals.fees)} hint="paid to LPs" />
+            <StatTile label="Avg. turnover" value={totals.tvl > 0 ? `${(totals.vol / totals.tvl).toFixed(2)}×` : '—'} hint="volume ÷ TVL" />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative max-w-[280px] flex-1">
-              <svg
-                width={13}
-                height={13}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="var(--muted)"
-                strokeWidth={2}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2"
-                aria-hidden="true"
-              >
-                <circle cx={11} cy={11} r={8} />
-                <path d="m21 21-4.35-4.35" />
-              </svg>
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search pools…"
-                aria-label="Search pools"
-                className="w-full rounded-lg border py-1.5 pl-8 pr-3 text-sm outline-none focus:ring-2 focus:ring-[var(--green)]"
-                style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text)' }}
-              />
-            </div>
-            <div className="flex gap-1 rounded-lg border p-1" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
-              {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setSortKey(key)}
-                  aria-pressed={sortKey === key}
-                  className="rounded-md px-2.5 py-1 text-xs font-medium"
-                  style={{
-                    background: sortKey === key ? 'var(--green-subtle)' : 'transparent',
-                    color: sortKey === key ? 'var(--green)' : 'var(--muted)',
-                  }}
-                >
-                  {SORT_LABELS[key]}
-                </button>
-              ))}
-            </div>
-            <span className="ml-auto text-xs" style={{ color: 'var(--muted)' }}>
-              {search ? `${filtered.length} of ${pools.length} pools` : `${filtered.length} pools`}
+            <SearchInput
+              value={search}
+              onValueChange={setSearch}
+              label="Search pools"
+              placeholder="Search by token or pair…"
+              className="w-full sm:w-72"
+            />
+            <SegmentedControl
+              label="Sort pools by"
+              options={SORT_OPTIONS}
+              value={sortKeyForControl}
+              onChange={(key) => setSort({ key, dir: 'desc' })}
+            />
+            <span className="ml-auto text-xs text-muted" aria-live="polite">
+              {query ? `${filtered.length} of ${pools.length} pools` : `${pools.length} pools`}
             </span>
           </div>
 
-          <PoolTable pools={filtered} sortKey={sortKey} onSortChange={setSortKey} />
+          <DataTable
+            label="Meteora DLMM pools"
+            columns={columns}
+            rows={filtered}
+            rowKey={(p) => p.id}
+            rowTo={(p) => `/pools/${p.id}`}
+            rowLabel={(p) => `View ${p.name} pool details`}
+            sort={sort}
+            onSortChange={setSort}
+            mobileRow={(p) => <MobilePoolCard pool={p} />}
+            minWidth={680}
+            empty={
+              <EmptyState
+                compact
+                icon={
+                  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+                    <circle cx={11} cy={11} r={7} />
+                    <path d="m20 20-3.5-3.5" />
+                  </svg>
+                }
+                title={`No pools match “${search.trim()}”`}
+                description="Try a token symbol like SOL or USDC."
+                action={
+                  <Button size="sm" variant="outline" onClick={() => setSearch('')}>
+                    Clear search
+                  </Button>
+                }
+              />
+            }
+          />
+          <p className="flex items-center gap-2 text-2xs text-muted">
+            <Badge variant="neutral">Note</Badge>
+            Fee APR annualizes the last 24h of fees and swings with volume — it is not a forecast.
+          </p>
         </>
       )}
     </div>

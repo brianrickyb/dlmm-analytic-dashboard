@@ -8,6 +8,7 @@ import { ToastProvider } from './lib/toast/ToastContext';
 import { Toaster } from './components/ui/Toaster';
 import { Layout } from './components/Layout';
 import { PoolListPage } from './pages/PoolListPage';
+import { Skeleton, SkeletonTiles } from './components/ui/Skeleton';
 
 // Route-level code splitting: wallet adapters + recharts are heavy, and bundling
 // every page eagerly produced a >500kB minified chunk. The home page stays eager
@@ -20,12 +21,19 @@ const SignupPage = lazy(() => import('./pages/SignupPage').then((m) => ({ defaul
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })));
 const MyPositionsPage = lazy(() => import('./pages/MyPositionsPage').then((m) => ({ default: m.MyPositionsPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const MarketSignalPage = lazy(() => import('./pages/MarketSignalPage').then((m) => ({ default: m.MarketSignalPage })));
 
+// Shaped like a typical page (header, stat strip, panel) so lazy routes don't flash a blank screen.
 function PageFallback() {
   return (
-    <div className="flex h-[50vh] items-center justify-center text-sm" style={{ color: 'var(--muted)' }}>
-      Loading…
+    <div role="status" aria-label="Loading page" className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-56" />
+        <Skeleton className="h-4 w-full max-w-lg" />
+      </div>
+      <SkeletonTiles count={3} />
+      <Skeleton className="h-72 w-full rounded-lg" />
     </div>
   );
 }
@@ -33,32 +41,33 @@ function PageFallback() {
 function App() {
   return (
     <ThemeProvider>
-    <ToastProvider>
-    <WalletContextProvider>
-      <PositionsRefreshProvider>
-        <AuthProvider>
-          <Layout>
-            <Suspense fallback={<PageFallback />}>
-              <Routes>
-                <Route path="/" element={<PoolListPage />} />
-                <Route path="/pools/:poolId" element={<PoolDetailPage />} />
-                <Route path="/news" element={<NewsPage />} />
-                <Route path="/screener" element={<ScreenerPage />} />
-                <Route path="/faq" element={<FaqPage />} />
-                <Route path="/signup" element={<SignupPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/account" element={<AccountPage />} />
-                <Route path="/positions" element={<MyPositionsPage />} />
-                <Route path="/markets" element={<MarketSignalPage />} />
-                <Route path="/markets/:symbol" element={<MarketSignalPage />} />
-              </Routes>
-            </Suspense>
-          </Layout>
-        </AuthProvider>
-      </PositionsRefreshProvider>
-    </WalletContextProvider>
-    <Toaster />
-    </ToastProvider>
+      <ToastProvider>
+        <WalletContextProvider>
+          <PositionsRefreshProvider>
+            <AuthProvider>
+              <Layout>
+                <Suspense fallback={<PageFallback />}>
+                  <Routes>
+                    <Route path="/" element={<PoolListPage />} />
+                    <Route path="/pools/:poolId" element={<PoolDetailPage />} />
+                    <Route path="/news" element={<NewsPage />} />
+                    <Route path="/screener" element={<ScreenerPage />} />
+                    <Route path="/faq" element={<FaqPage />} />
+                    <Route path="/signup" element={<SignupPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/account" element={<AccountPage />} />
+                    <Route path="/positions" element={<MyPositionsPage />} />
+                    <Route path="/markets" element={<MarketSignalPage />} />
+                    <Route path="/markets/:symbol" element={<MarketSignalPage />} />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Routes>
+                </Suspense>
+              </Layout>
+            </AuthProvider>
+          </PositionsRefreshProvider>
+        </WalletContextProvider>
+        <Toaster />
+      </ToastProvider>
     </ThemeProvider>
   );
 }

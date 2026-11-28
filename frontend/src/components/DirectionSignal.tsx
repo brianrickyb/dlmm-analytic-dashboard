@@ -1,5 +1,5 @@
-import { Badge } from './Badge';
-import { PillButton } from './PillButton';
+import { Badge } from './ui/Badge';
+import { ErrorState } from './ui/StateViews';
 import type { DirectionResult, TechnicalSignalResult } from '../types/market';
 
 interface DirectionSignalProps {
@@ -39,19 +39,12 @@ export function DirectionSignal({
   const showTech = technicalSignalStatus !== 'error' && technicalSignal !== null;
 
   if (status === 'loading' && technicalSignalStatus === 'loading') {
-    return <div className="h-28 animate-pulse rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--card)' }} />;
+    return <div role="status" aria-label="Loading direction signal" className="skeleton h-28 rounded-lg" />;
   }
 
   if (!showMl && !showTech) {
     return (
-      <div className="rounded-xl border p-4 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
-        <p style={{ color: 'var(--red)' }}>
-          {technicalSignalError ?? errorMessage ?? 'Direction signal is unavailable right now.'}
-        </p>
-        <PillButton onClick={onRetry} className="mt-2 text-xs">
-          Retry
-        </PillButton>
-      </div>
+      <ErrorState message={technicalSignalError ?? errorMessage ?? 'Direction signal is unavailable right now.'} onRetry={onRetry} />
     );
   }
 
@@ -59,15 +52,15 @@ export function DirectionSignal({
     <div className="space-y-3">
       {/* Technical signal — shown for ALL markets */}
       {technicalSignal && (
-        <div className="rounded-xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
+        <div className="rounded-lg border border-line bg-card p-4 shadow-card">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs" style={{ color: 'var(--muted)' }}>
+              <div className="text-xs text-muted">
                 Technical Directional Signal
               </div>
               <div
-                className="mt-1 text-2xl font-extrabold tracking-tight capitalize"
-                style={{ color: directionColor(technicalSignal.direction), fontFamily: 'var(--font-mono)' }}
+                className="tabular mt-1 text-2xl font-bold tracking-tight capitalize"
+                style={{ color: directionColor(technicalSignal.direction) }}
               >
                 {technicalSignal.direction}
               </div>
@@ -79,13 +72,13 @@ export function DirectionSignal({
           {technicalSignal.reasons.length > 0 && (
             <ul className="mt-3 space-y-1">
               {technicalSignal.reasons.map((reason, i) => (
-                <li key={i} className="text-xs" style={{ color: 'var(--muted)' }}>
+                <li key={i} className="text-xs text-muted">
                   {reason}
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>
+          <p className="mt-3 text-xs text-muted">
             Deterministic signal from RSI, MA crossover, and momentum — descriptive, not predictive.
           </p>
         </div>
@@ -93,15 +86,15 @@ export function DirectionSignal({
 
       {/* ML signal — XAU only */}
       {showMl && direction && (
-        <div className="rounded-xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
+        <div className="rounded-lg border border-line bg-card p-4 shadow-card">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs" style={{ color: 'var(--muted)' }}>
+              <div className="text-xs text-muted">
                 ML Direction Signal (5-day horizon)
               </div>
               <div
-                className="mt-1 text-2xl font-extrabold tracking-tight capitalize"
-                style={{ color: direction.direction === 'bullish' ? 'var(--green)' : 'var(--red)', fontFamily: 'var(--font-mono)' }}
+                className="tabular mt-1 text-2xl font-bold tracking-tight capitalize"
+                style={{ color: direction.direction === 'bullish' ? 'var(--green)' : 'var(--red)' }}
               >
                 {direction.direction}
               </div>
@@ -110,14 +103,14 @@ export function DirectionSignal({
               {(direction.confidence * 100).toFixed(1)}% confidence
             </Badge>
           </div>
-          <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>
+          <p className="mt-3 text-xs text-muted">
             A self-trained model's prediction for whether XAU/USD will be higher in 5 trading days —
             not a recommendation. This model's real backtested accuracy (51.7% mean on this horizon)
             is below a 55.6% naive baseline across 2020-2024 — see "How this signal works" below for
             the full picture.
             {direction.modelDataThrough ? (
               <>
-                {' '}Model trained on data through <span style={{ color: 'var(--amber)' }}>{direction.modelDataThrough}</span>.
+                {' '}Model trained on data through <span className="text-warn">{direction.modelDataThrough}</span>.
               </>
             ) : null}
           </p>

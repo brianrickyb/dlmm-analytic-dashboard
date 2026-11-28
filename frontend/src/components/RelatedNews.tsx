@@ -1,5 +1,8 @@
 import type { PoolTokenNews } from '../types/pool';
-import { PillButton } from './PillButton';
+import { timeAgo } from '../lib/format';
+import { Card, CardHeader } from './ui/Card';
+import { Skeleton } from './ui/Skeleton';
+import { ErrorState } from './ui/StateViews';
 
 interface RelatedNewsProps {
   status: 'loading' | 'error' | 'ready';
@@ -8,77 +11,52 @@ interface RelatedNewsProps {
   onRetry: () => void;
 }
 
-function timeAgo(iso: string): string {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(diffMs / 60_000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
-}
-
 export function RelatedNews({ status, tokens, errorMessage, onRetry }: RelatedNewsProps) {
-  if (status === 'ready' && tokens.length === 0) {
-    return null;
-  }
+  const total = tokens.reduce((n, t) => n + t.articles.length, 0);
 
   return (
-    <div className="rounded-xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
-      <div className="mb-4 text-sm font-semibold" style={{ color: 'var(--text)' }}>
-        Related news
-      </div>
+    <Card>
+      <CardHeader title="Related news" subtitle="Recent coverage of this pool's tokens" />
 
       {status === 'loading' ? (
-        <div className="h-16 animate-pulse rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--bg)' }} />
-      ) : status === 'error' ? (
-        <div>
-          <p className="text-sm" style={{ color: 'var(--red)' }}>
-            {errorMessage ?? 'Failed to load related news.'}
-          </p>
-          <PillButton onClick={onRetry} className="mt-2 text-xs">
-            Retry
-          </PillButton>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {tokens.map((token) => (
-            <div key={token.symbol} className="space-y-1.5">
-              <h3 className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-                {token.symbol}
-              </h3>
-              {token.articles.length === 0 ? (
-                <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                  No recent coverage.
-                </p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {token.articles.map((article) => (
-                    <li
-                      key={article.url}
-                      className="rounded-xl border p-3"
-                      style={{ borderColor: 'var(--border)', background: 'var(--bg)' }}
-                    >
-                      <a
-                        href={article.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-sm font-semibold hover:underline"
-                        style={{ color: 'var(--text)' }}
-                      >
-                        {article.title}
-                      </a>
-                      <div className="mt-1 text-xs" style={{ color: 'var(--muted)' }}>
-                        {timeAgo(article.publishedAt)}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+        <div className="space-y-3" role="status" aria-label="Loading related news">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="space-y-1.5">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-3 w-16" />
             </div>
           ))}
         </div>
+      ) : status === 'error' ? (
+        <ErrorState title="Couldn't load news" message={errorMessage} onRetry={onRetry} />
+      ) : total === 0 ? (
+        <p className="text-sm text-muted">No recent coverage for {tokens.map((t) => t.symbol).join(' or ') || 'these tokens'}.</p>
+      ) : (
+        <div className="space-y-4">
+          {tokens
+            .filter((t) => t.articles.length > 0)
+            .map((token) => (
+              <div key={token.symbol}>
+                <h3 className="mb-1.5 font-mono text-2xs font-semibold uppercase tracking-wider text-muted">{token.symbol}</h3>
+                <ul className="-mx-2 space-y-0.5">
+                  {token.articles.map((article) => (
+                    <li key={article.url}>
+                      <a
+                        href={article.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group block rounded-md px-2 py-2 transition-colors hover:bg-card2"
+                      >
+                        <span className="line-clamp-2 text-sm font-medium text-fg group-hover:text-accent">{article.title}</span>
+                        <span className="mt-0.5 block text-2xs text-muted">{timeAgo(article.publishedAt)} ↗</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+        </div>
       )}
-    </div>
+    </Card>
   );
 }

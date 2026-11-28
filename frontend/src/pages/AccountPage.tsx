@@ -1,95 +1,75 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useWallet } from '@solana/wallet-adapter-react';
 import { useAuth } from '../lib/auth/AuthContext';
-import { PillButton } from '../components/PillButton';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000';
+import { fetchAccount, UnauthorizedError } from '../lib/api/account';
+import { useAsync } from '../lib/useAsync';
+import { PageHeader } from '../components/ui/PageHeader';
+import { Card } from '../components/ui/Card';
+import { Button } from '../components/ui/Button';
+import { Skeleton } from '../components/ui/Skeleton';
+import { ErrorState } from '../components/ui/StateViews';
+import { StatRow } from '../components/ui/Stat';
+import { Address } from '../components/web3/Address';
+import { WalletConnectButton } from '../components/WalletConnectButton';
 
 export function AccountPage() {
   const { session, loading, signOut } = useAuth();
   const navigate = useNavigate();
-  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>('loading');
-  const [email, setEmail] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
+  const { publicKey } = useWallet();
+  const token = session?.access_token;
+
+  const account = useAsync(() => (token ? fetchAccount(token) : Promise.resolve(null)), [token], 'Failed to load account.');
 
   useEffect(() => {
-    if (loading) return;
-    if (!session) {
-      navigate('/login');
-      return;
+    if (!loading && !session) navigate('/login');
+  }, [loading, session, navigate]);
+
+  // An expired/revoked token: clear the local session and send the user to sign in again.
+  useEffect(() => {
+    if (account.rawError instanceof UnauthorizedError) {
+      void signOut().then(() => navigate('/login'));
     }
-
-    let cancelled = false;
-    setStatus('loading');
-
-    fetch(new URL('/api/account/me', API_BASE_URL).toString(), {
-      headers: { Authorization: `Bearer ${session.access_token}` },
-    })
-      .then(async (response) => {
-        if (response.status === 401) {
-          await signOut();
-          if (!cancelled) navigate('/login');
-          return;
-        }
-
-        let body: unknown;
-        try {
-          body = await response.json();
-        } catch {
-          throw new Error('Failed to load account.');
-        }
-
-        if (!response.ok) {
-          const message = typeof (body as { error?: unknown })?.error === 'string' ? (body as { error: string }).error : 'Failed to load account.';
-          throw new Error(message);
-        }
-
-        if (cancelled) return;
-        setEmail((body as { email: string }).email);
-        setStatus('ready');
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setErrorMessage(err instanceof Error ? err.message : 'Failed to load account.');
-        setStatus('error');
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [session, loading, navigate, signOut]);
+  }, [account.rawError, signOut, navigate]);
 
   async function handleLogout() {
     await signOut();
     navigate('/login');
   }
 
-  if (loading || status === 'loading') {
-    return <div className="h-24 animate-pulse rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--card)' }} />;
-  }
-
-  if (status === 'error') {
+  if (loading || account.status === 'loading' || !session) {
     return (
-      <div className="rounded-xl border p-4 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
-        <p style={{ color: 'var(--red)' }}>{errorMessage}</p>
+      <div className="space-y-6" role="status" aria-label="Loading account">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-32 w-full max-w-xl rounded-lg" />
       </div>
     );
   }
 
   return (
-    <div className="page-enter space-y-4">
-      <h1 className="text-2xl font-extrabold tracking-tight" style={{ color: 'var(--text)' }}>
-        My Account
-      </h1>
-      <div className="rounded-xl border p-4 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
-        <p style={{ color: 'var(--muted)' }}>Signed in as</p>
-        <p className="font-semibold" style={{ color: 'var(--text)' }}>
-          {email}
-        </p>
-      </div>
-      <PillButton onClick={handleLogout} className="text-xs">
-        Log out
-      </PillButton>
+    <div className="page-enter space-y-6">
+      <PageHeader title="Account" description="Your Meridian sign-in. Wallets are connected separately and never linked to this account." />
+
+      {account.status === 'error' ? (
+        <ErrorState title="Couldn't load your account" message={account.error} onRetry={account.retry} />
+      ) : (
+        <div className="grid max-w-3xl grid-cols-1 gap-4 md:grid-cols-2">
+          <Card padding="lg" className="space-y-4">
+            <h2 className="text-sm font-semibold text-fg">Profile</h2>
+            <StatRow label="Signed in as" value={account.data?.email ?? session.user.email} />
+            <Button variant="danger" size="sm" onClick={handleLogout}>
+              Sign out
+            </Button>
+          </Card>
+          <Card padding="lg" className="space-y-4">
+            <h2 className="text-sm font-semibold text-fg">Wallet</h2>
+            {publicKey ? <Address address={publicKey.toBase58()} label="Connected" /> : <p className="text-sm text-muted">No wallet connected.</p>}
+            <div className="max-w-[240px]">
+              <WalletConnectButton />
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

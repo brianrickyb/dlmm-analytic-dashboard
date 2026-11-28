@@ -107,11 +107,9 @@ describe('DirectionSignal — both signals together', () => {
 
 describe('DirectionSignal — loading and error states', () => {
   it('shows a loading skeleton when both statuses are loading', () => {
-    const { container } = render(
-      <DirectionSignal status="loading" direction={null} technicalSignalStatus="loading" technicalSignal={null} onRetry={vi.fn()} />,
-    );
+    render(<DirectionSignal status="loading" direction={null} technicalSignalStatus="loading" technicalSignal={null} onRetry={vi.fn()} />);
 
-    expect(container.querySelector('.animate-pulse')).not.toBeNull();
+    expect(screen.getByRole('status', { name: /loading direction signal/i })).toBeInTheDocument();
     expect(screen.queryByText('Technical Directional Signal')).toBeNull();
   });
 

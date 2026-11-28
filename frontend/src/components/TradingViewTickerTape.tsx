@@ -1,5 +1,5 @@
 import { useTradingViewWidget } from '../lib/useTradingViewWidget';
-import { PillButton } from './PillButton';
+import { Button } from './ui/Button';
 import { useTheme } from '../lib/theme/ThemeContext';
 
 const SCRIPT_SRC = 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js';
@@ -31,21 +31,20 @@ export function TradingViewTickerTape() {
     <div className="relative" style={{ height: `${TICKER_HEIGHT}px` }}>
       <div
         ref={containerRef}
-        className="tradingview-widget-container h-full overflow-hidden rounded-xl border"
-        style={{ borderColor: 'var(--border)', background: 'var(--card)', visibility: status === 'ready' ? 'visible' : 'hidden' }}
+        className="tradingview-widget-container h-full overflow-hidden rounded-lg border border-line bg-card"
+        style={{ visibility: status === 'ready' ? 'visible' : 'hidden' }}
       />
       {status === 'loading' ? (
-        <div className="absolute inset-0 animate-pulse rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--card)' }} />
+        <div className="absolute inset-0 skeleton rounded-lg" />
       ) : null}
       {status === 'error' ? (
         <div
-          className="absolute inset-0 flex items-center justify-center gap-3 rounded-xl border px-4 text-sm"
-          style={{ borderColor: 'var(--border)', background: 'var(--card)' }}
+          className="absolute inset-0 flex items-center justify-center gap-3 rounded-lg border px-4 text-sm border-line bg-card"
         >
-          <p style={{ color: 'var(--red)' }}>Live ticker failed to load.</p>
-          <PillButton onClick={retry} className="text-xs">
+          <p className="text-danger">Live ticker failed to load.</p>
+          <Button size="sm" variant="outline" onClick={retry}>
             Retry
-          </PillButton>
+          </Button>
         </div>
       ) : null}
     </div>

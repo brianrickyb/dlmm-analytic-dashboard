@@ -87,15 +87,12 @@ export function Tooltip({ termKey, children, interactive = true }: TooltipProps)
             <span
               id={id}
               role="tooltip"
-              className={`fixed z-50 w-56 -translate-x-1/2 rounded-lg border p-2 text-left text-xs font-normal normal-case shadow-sm ${
+              className={`fixed z-50 w-60 -translate-x-1/2 rounded-md border border-line2 bg-card px-3 py-2 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-fg shadow-pop ${
                 placement.flip ? '' : '-translate-y-full'
               }`}
               style={{
                 top: placement.flip ? placement.top + 8 : placement.top - 8,
                 left: placement.left,
-                borderColor: 'var(--border)',
-                background: 'var(--card2)',
-                color: 'var(--text)',
               }}
             >
               {entry.shortDefinition}

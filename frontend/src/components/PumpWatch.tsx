@@ -1,8 +1,9 @@
 import type { PumpCandidate } from '../types/screener';
 import { formatAge, formatPercent, formatUsdCompact } from '../lib/format';
-import { Badge } from './Badge';
-import { PillButton } from './PillButton';
-import { ScreenerTable, type ScreenerColumn } from './ScreenerTable';
+import { Badge } from './ui/Badge';
+import { DataTable, type Column } from './ui/DataTable';
+import { SkeletonRows } from './ui/Skeleton';
+import { ErrorState } from './ui/StateViews';
 
 interface PumpWatchProps {
   status: 'loading' | 'error' | 'ready';
@@ -11,18 +12,18 @@ interface PumpWatchProps {
   onRetry: () => void;
 }
 
-const columns: ScreenerColumn<PumpCandidate>[] = [
+const columns: Column<PumpCandidate>[] = [
   {
     key: 'symbol',
     header: 'Pool',
     width: '1.6fr',
     render: (candidate) => (
-      <div>
-        <div className="flex items-center gap-2 font-semibold" style={{ color: 'var(--text)' }}>
+      <div className="min-w-0">
+        <div className="flex items-center gap-2 font-semibold text-fg">
           {candidate.symbol}
-          {candidate.news ? <Badge variant="accent">News</Badge> : null}
+          {candidate.news ? <Badge variant="info">News</Badge> : null}
         </div>
-        <div className="text-xs" style={{ color: 'var(--muted)' }}>
+        <div className="text-2xs capitalize text-muted">
           {candidate.network} · {candidate.dex}
         </div>
       </div>
@@ -30,67 +31,39 @@ const columns: ScreenerColumn<PumpCandidate>[] = [
   },
   {
     key: 'priceChangePct6h',
-    header: '6h Change',
+    header: '6h',
     align: 'right',
-    sortable: true,
     sortValue: (candidate) => candidate.priceChangePct6h,
-    render: (candidate) => (
-      <span className="tabular-nums font-semibold" style={{ color: 'var(--green)', fontFamily: 'var(--font-mono)' }}>
-        +{formatPercent(candidate.priceChangePct6h)}
-      </span>
-    ),
+    render: (candidate) => <span className="tabular font-semibold text-accent">{formatPercent(candidate.priceChangePct6h, { signed: true })}</span>,
   },
   {
     key: 'volumeUsd24h',
-    header: '24h Volume',
+    header: 'Volume 24h',
     align: 'right',
-    sortable: true,
     sortValue: (candidate) => candidate.volumeUsd24h,
-    render: (candidate) => (
-      <span className="tabular-nums" style={{ color: 'var(--text)', fontFamily: 'var(--font-mono)' }}>
-        {formatUsdCompact(candidate.volumeUsd24h)}
-      </span>
-    ),
+    render: (candidate) => <span className="tabular text-fg">{formatUsdCompact(candidate.volumeUsd24h)}</span>,
   },
   {
     key: 'poolCreatedAt',
     header: 'Age',
     align: 'right',
-    sortable: true,
     sortValue: (candidate) => -new Date(candidate.poolCreatedAt).getTime(),
-    render: (candidate) => (
-      <span className="tabular-nums text-xs" style={{ color: 'var(--muted)', fontFamily: 'var(--font-mono)' }}>
-        {formatAge(candidate.poolCreatedAt)}
-      </span>
-    ),
+    render: (candidate) => <span className="tabular text-xs text-muted">{formatAge(candidate.poolCreatedAt)}</span>,
   },
 ];
 
 export function PumpWatch({ status, candidates, errorMessage, onRetry }: PumpWatchProps) {
-  if (status === 'loading') {
-    return (
-      <div className="h-48 animate-pulse rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--card)' }} />
-    );
-  }
-
-  if (status === 'error') {
-    return (
-      <div className="rounded-xl border p-4 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
-        <p style={{ color: 'var(--red)' }}>{errorMessage ?? 'Failed to load pump watch.'}</p>
-        <PillButton onClick={onRetry} className="mt-2 text-xs">
-          Retry
-        </PillButton>
-      </div>
-    );
-  }
-
+  if (status === 'loading') return <SkeletonRows rows={4} />;
+  if (status === 'error') return <ErrorState title="Couldn't load Pump Watch" message={errorMessage} onRetry={onRetry} />;
   return (
-    <ScreenerTable
+    <DataTable
+      label="Pump Watch pools"
       columns={columns}
       rows={candidates}
       rowKey={(candidate) => candidate.poolId}
       rowHref={(candidate) => candidate.poolUrl}
-      emptyMessage="No pools currently match the pump criteria — check back soon."
+      rowLabel={(candidate) => `Open ${candidate.symbol} pool on GeckoTerminal`}
+      empty="No pools currently match the pump criteria — check back soon."
     />
   );
 }

@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth/AuthContext';
-import { PillButton } from '../components/PillButton';
+import { AuthCard } from '../components/AuthCard';
+import { Button } from '../components/ui/Button';
+import { Field, Input } from '../components/ui/Input';
 
 export function LoginPage() {
   const { signIn } = useAuth();
@@ -25,46 +27,34 @@ export function LoginPage() {
   }
 
   return (
-    <div className="page-enter mx-auto max-w-sm space-y-4">
-      <h1 className="text-2xl font-extrabold tracking-tight" style={{ color: 'var(--text)' }}>
-        Log in
-      </h1>
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email"
-          aria-label="Email"
-          className="w-full rounded border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--green)]"
-          style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text)' }}
-        />
-        <input
-          type="password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="Password"
-          aria-label="Password"
-          className="w-full rounded border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--green)]"
-          style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text)' }}
-        />
+    <AuthCard
+      title="Sign in"
+      subtitle="Optional — browsing pools and connecting a wallet work without an account."
+      footer={
+        <>
+          Don&apos;t have an account?{' '}
+          <Link to="/signup" className="font-semibold text-accent hover:underline">
+            Create one
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Field label="Email">
+          {({ id }) => <Input id={id} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />}
+        </Field>
+        <Field label="Password">
+          {({ id }) => <Input id={id} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}
+        </Field>
         {error ? (
-          <p className="text-xs" style={{ color: 'var(--red)' }}>
+          <p role="alert" className="rounded-md bg-danger-subtle px-3 py-2 text-xs text-danger">
             {error}
           </p>
         ) : null}
-        <PillButton type="submit" variant="solid" disabled={submitting} className="w-full text-sm">
-          {submitting ? 'Logging in...' : 'Log in'}
-        </PillButton>
+        <Button type="submit" variant="primary" size="lg" block loading={submitting}>
+          {submitting ? 'Signing in…' : 'Sign in'}
+        </Button>
       </form>
-      <p className="text-xs" style={{ color: 'var(--muted)' }}>
-        Don't have an account?{' '}
-        <Link to="/signup" style={{ color: 'var(--green)' }}>
-          Sign up
-        </Link>
-      </p>
-    </div>
+    </AuthCard>
   );
 }

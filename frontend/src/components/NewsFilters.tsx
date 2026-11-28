@@ -1,7 +1,11 @@
 import type { NewsSource } from '../types/news';
+import { SearchInput } from './ui/Input';
+import { SegmentedControl } from './ui/SegmentedControl';
 
-const SOURCES: { value: NewsSource | undefined; label: string }[] = [
-  { value: undefined, label: 'All' },
+type SourceOption = NewsSource | 'all';
+
+const SOURCES: { value: SourceOption; label: string }[] = [
+  { value: 'all', label: 'All' },
   { value: 'coindesk', label: 'CoinDesk' },
   { value: 'cointelegraph', label: 'Cointelegraph' },
   { value: 'theblock', label: 'The Block' },
@@ -18,36 +22,19 @@ interface NewsFiltersProps {
 export function NewsFilters({ currencies, onCurrenciesChange, source, onSourceChange }: NewsFiltersProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <input
-        type="text"
+      <SearchInput
         value={currencies}
-        onChange={(e) => onCurrenciesChange(e.target.value.toUpperCase())}
+        onValueChange={(v) => onCurrenciesChange(v.toUpperCase())}
+        label="Filter news by coin"
         placeholder="Filter by coin, e.g. BTC,SOL"
-        aria-label="Filter news by coin"
-        className="rounded border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-[var(--green)] sm:w-64"
-        style={{ borderColor: 'var(--border)', background: 'var(--card)', color: 'var(--text)', fontFamily: 'var(--font-mono)' }}
+        className="sm:w-72"
       />
-      <div className="flex flex-wrap gap-2">
-        {SOURCES.map((s) => {
-          const active = s.value === source;
-          return (
-            <button
-              key={s.label}
-              type="button"
-              onClick={() => onSourceChange(s.value)}
-              aria-pressed={active}
-              className="rounded-full border px-3 py-1 text-xs font-bold"
-              style={{
-                borderColor: active ? 'transparent' : 'var(--border)',
-                background: active ? 'var(--green)' : 'var(--card)',
-                color: active ? 'var(--green-fg)' : 'var(--muted)',
-              }}
-            >
-              {s.label}
-            </button>
-          );
-        })}
-      </div>
+      <SegmentedControl
+        label="News source"
+        options={SOURCES}
+        value={source ?? 'all'}
+        onChange={(v) => onSourceChange(v === 'all' ? undefined : v)}
+      />
     </div>
   );
 }

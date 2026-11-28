@@ -6,6 +6,8 @@ export interface AsyncState<T> {
   status: AsyncStatus;
   data: T | undefined;
   error: string | undefined;
+  /** The thrown value itself, for `instanceof` checks (e.g. a NotFound error class). */
+  rawError: unknown;
   /** Re-run the loader (Retry buttons). */
   retry: () => void;
 }
@@ -18,6 +20,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList, fallba
   const [status, setStatus] = useState<AsyncStatus>('loading');
   const [data, setData] = useState<T | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [rawError, setRawError] = useState<unknown>(undefined);
   const [attempt, setAttempt] = useState(0);
 
   // Keep the latest loader without making it an effect dependency — callers pass inline lambdas.
@@ -28,6 +31,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList, fallba
     let cancelled = false;
     setStatus('loading');
     setError(undefined);
+    setRawError(undefined);
     loadRef
       .current()
       .then((result) => {
@@ -37,6 +41,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList, fallba
       })
       .catch((err: unknown) => {
         if (cancelled) return;
+        setRawError(err);
         setError(err instanceof Error && err.message ? err.message : fallbackError);
         setStatus('error');
       });
@@ -48,5 +53,5 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList, fallba
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
-  return { status, data, error, retry };
+  return { status, data, error, rawError, retry };
 }

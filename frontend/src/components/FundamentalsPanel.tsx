@@ -1,4 +1,4 @@
-import { PillButton } from './PillButton';
+import { ErrorState } from './ui/StateViews';
 import type { FredObservation, FredSummary } from '../types/market';
 
 interface FundamentalsPanelProps {
@@ -53,22 +53,21 @@ function FundamentalsTile({ indicator, obs }: { indicator: IndicatorDef; obs: Fr
   const dateLabel = obs ? formatDate(obs.date) : null;
 
   return (
-    <div className="rounded-xl border p-4" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
-      <div className="text-xs" style={{ color: 'var(--muted)' }}>
+    <div className="rounded-lg border p-4 border-line bg-card">
+      <div className="text-xs text-muted">
         {indicator.label}
       </div>
       <div
-        className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums"
-        style={{ color: 'var(--text)', fontFamily: 'var(--font-mono)' }}
+        className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-fg tabular"
       >
         {value}
       </div>
       {dateLabel && (
-        <div className="mt-1 text-[10px]" style={{ color: 'var(--muted)' }}>
+        <div className="mt-1 text-2xs text-muted">
           As of {dateLabel}
         </div>
       )}
-      <div className="mt-2 text-[11px] leading-snug" style={{ color: 'var(--muted)' }}>
+      <div className="mt-2 text-2xs leading-snug text-muted">
         {indicator.context}
       </div>
     </div>
@@ -80,7 +79,7 @@ export function FundamentalsPanel({ status, fundamentals, errorMessage, onRetry 
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-20 animate-pulse rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--card)' }} />
+          <div key={i} className="h-20 skeleton rounded-lg" />
         ))}
       </div>
     );
@@ -88,12 +87,7 @@ export function FundamentalsPanel({ status, fundamentals, errorMessage, onRetry 
 
   if (status === 'error' || !fundamentals) {
     return (
-      <div className="rounded-xl border p-4 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
-        <p style={{ color: 'var(--red)' }}>{errorMessage ?? 'Fundamentals are unavailable right now.'}</p>
-        <PillButton onClick={onRetry} className="mt-2 text-xs">
-          Retry
-        </PillButton>
-      </div>
+      <ErrorState message={errorMessage ?? 'Fundamentals are unavailable right now.'} onRetry={onRetry} />
     );
   }
 

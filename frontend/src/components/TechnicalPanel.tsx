@@ -1,6 +1,7 @@
-import { StatTile } from './StatTile';
-import { PillButton } from './PillButton';
+import { StatTile } from './ui/Stat';
+import { ErrorState } from './ui/StateViews';
 import type { TechnicalReadout } from '../types/market';
+import { deltaColor, formatPercent } from '../lib/format';
 
 interface TechnicalPanelProps {
   status: 'loading' | 'error' | 'ready';
@@ -36,7 +37,7 @@ export function TechnicalPanel({ status, technical, errorMessage, onRetry }: Tec
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-20 animate-pulse rounded-xl border" style={{ borderColor: 'var(--border)', background: 'var(--card)' }} />
+          <div key={i} className="h-20 skeleton rounded-lg" />
         ))}
       </div>
     );
@@ -44,12 +45,7 @@ export function TechnicalPanel({ status, technical, errorMessage, onRetry }: Tec
 
   if (status === 'error' || !technical) {
     return (
-      <div className="rounded-xl border p-4 text-sm" style={{ borderColor: 'var(--border)', background: 'var(--card)' }}>
-        <p style={{ color: 'var(--red)' }}>{errorMessage ?? 'Technical readout is unavailable right now.'}</p>
-        <PillButton onClick={onRetry} className="mt-2 text-xs">
-          Retry
-        </PillButton>
-      </div>
+      <ErrorState message={errorMessage ?? 'Technical readout is unavailable right now.'} onRetry={onRetry} />
     );
   }
 
@@ -63,8 +59,12 @@ export function TechnicalPanel({ status, technical, errorMessage, onRetry }: Tec
         accent={technical.rsi14 === null ? undefined : technical.rsi14 >= 70 ? 'var(--red)' : technical.rsi14 <= 30 ? 'var(--green)' : undefined}
       />
       <StatTile label="MA10 vs MA50" value={cross.value} accent={cross.accent} />
-      <StatTile label="Momentum (10d)" value={formatOrNa(technical.momentum10Pct, (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`)} />
-      <StatTile label="Volatility (14d)" value={formatOrNa(technical.volatility14Pct, (v) => `${v.toFixed(2)}%`)} />
+      <StatTile
+        label="Momentum (10d)"
+        value={formatOrNa(technical.momentum10Pct, (v) => formatPercent(v, { signed: true }))}
+        accent={technical.momentum10Pct === null ? undefined : deltaColor(technical.momentum10Pct)}
+      />
+      <StatTile label="Volatility (14d)" value={formatOrNa(technical.volatility14Pct, (v) => formatPercent(v))} />
     </div>
   );
 }
