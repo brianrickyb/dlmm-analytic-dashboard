@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { createMlService, type DirectionResult, type PriceRow, type SentimentResult } from '../services/mlService.js';
 import { createMarketHistoryService, XAU_YAHOO_SYMBOL, type MarketFullHistory } from '../services/marketHistory.js';
-import { createFredService, type FredSummary } from '../services/fred.js';
+import { createFredService, FredNotConfiguredError, type FredSummary } from '../services/fred.js';
 import { createNewsService, type NewsPost } from '../services/rss.js';
 import { computeTechnicals, type TechnicalReadout } from '../lib/technicals.js';
 import { computeTechnicalSignal, type TechnicalSignalResult } from '../lib/technicalSignal.js';
@@ -80,7 +80,9 @@ export const MARKET_CONFIGS: Record<string, MarketConfig> = {
   },
 };
 
-type SectionResult<T> = { data: T; error?: undefined } | { data: null; error: string };
+// `notConfigured` marks a section that can't work on this deployment (missing API key), so the UI
+// can explain that instead of showing a transient-looking error with a Retry that can't succeed.
+type SectionResult<T> = { data: T; error?: undefined } | { data: null; error: string; notConfigured?: true };
 
 const NEWS_ARTICLE_LIMIT = 5;
 
@@ -322,7 +324,10 @@ export function registerMarketsRoutes(
         { err: fundamentalsSettled.reason },
         `fundamentals section degraded: ${reasonMessage(fundamentalsSettled.reason)}`,
       );
-      fundamentals = { data: null, error: 'Fundamentals are unavailable right now.' };
+      fundamentals =
+        fundamentalsSettled.reason instanceof FredNotConfiguredError
+          ? { data: null, error: 'Macro fundamentals are not configured on this server.', notConfigured: true }
+          : { data: null, error: 'Fundamentals are unavailable right now.' };
     }
 
     return {

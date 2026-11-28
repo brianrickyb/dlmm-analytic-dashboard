@@ -1,3 +1,4 @@
+import { FredNotConfiguredError, FredUnavailableError } from '../services/fred.js';
 import Fastify from 'fastify';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { registerMarketsRoutes } from './markets.js';
@@ -268,6 +269,26 @@ describe('GET /api/markets/:symbol/signal — shared degradation behavior', () =
     expect(body.fundamentals.data).toBeNull();
     expect(typeof body.fundamentals.error).toBe('string');
     expect(body.direction.data).not.toBeNull();
+  });
+
+  it('flags fundamentals as notConfigured when the server has no FRED key', async () => {
+    const app = Fastify();
+    const deps = fakeDeps({
+      fredService: { getSummary: vi.fn().mockRejectedValue(new FredNotConfiguredError('FRED_API_KEY is not configured')) },
+    });
+    registerMarketsRoutes(app, deps);
+
+    const body = (await app.inject({ method: 'GET', url: '/api/markets/xau/signal' })).json();
+    expect(body.fundamentals).toEqual({ data: null, error: 'Macro fundamentals are not configured on this server.', notConfigured: true });
+  });
+
+  it('keeps a FRED outage as a plain (retryable) error, not notConfigured', async () => {
+    const app = Fastify();
+    const deps = fakeDeps({ fredService: { getSummary: vi.fn().mockRejectedValue(new FredUnavailableError('FRED returned status 503')) } });
+    registerMarketsRoutes(app, deps);
+
+    const body = (await app.inject({ method: 'GET', url: '/api/markets/xau/signal' })).json();
+    expect(body.fundamentals).toEqual({ data: null, error: 'Fundamentals are unavailable right now.' });
   });
 
   it('degrades the news section to an error, and skips per-article sentiment when news itself fails', async () => {

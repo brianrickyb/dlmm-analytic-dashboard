@@ -31,6 +31,7 @@ function section<K extends SectionKey>(status: AsyncStatus, signal: MarketSignal
     status: (status === 'ready' && !part?.data ? 'error' : status) as AsyncStatus,
     data: (part?.data ?? null) as NonNullable<MarketSignalResponse[K]['data']> | null,
     error: status === 'error' ? requestError : part?.error,
+    notConfigured: Boolean(part && 'notConfigured' in part && part.notConfigured),
   };
 }
 
@@ -132,7 +133,13 @@ export function MarketSignalPage() {
       </Section>
 
       <Section title="Macro Fundamentals">
-        <FundamentalsPanel status={fundamentals.status} fundamentals={fundamentals.data} errorMessage={fundamentals.error} onRetry={retry} />
+        <FundamentalsPanel
+          status={fundamentals.status}
+          fundamentals={fundamentals.data}
+          errorMessage={fundamentals.error}
+          notConfigured={fundamentals.notConfigured}
+          onRetry={retry}
+        />
       </Section>
 
       <Section title="Gold & Forex News">

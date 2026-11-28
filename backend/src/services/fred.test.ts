@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFredService, FredUnavailableError } from './fred.js';
+import { createFredService, FredNotConfiguredError, FredUnavailableError } from './fred.js';
 
 function fredResponseFor(seriesToValue: Record<string, { date: string; value: string } | null>) {
   return vi.fn(async (url: string | URL | Request) => {
@@ -15,10 +15,11 @@ function fredResponseFor(seriesToValue: Record<string, { date: string; value: st
 }
 
 describe('createFredService — no API key', () => {
-  it('throws FredUnavailableError without making a request', async () => {
+  it('throws FredNotConfiguredError (a FredUnavailableError) without making a request', async () => {
     const fetchImpl = vi.fn();
     const service = createFredService({ fetchImpl, apiKey: undefined });
 
+    await expect(service.getSummary()).rejects.toBeInstanceOf(FredNotConfiguredError);
     await expect(service.getSummary()).rejects.toBeInstanceOf(FredUnavailableError);
     expect(fetchImpl).not.toHaveBeenCalled();
   });

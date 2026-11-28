@@ -73,7 +73,7 @@ export interface PriceFreshness {
   stale: boolean;
 }
 
-export type SectionResult<T> = { data: T; error?: undefined } | { data: null; error: string };
+export type SectionResult<T> = { data: T; error?: undefined } | { data: null; error: string; notConfigured?: true };
 
 export interface MarketSignalResponse {
   market: MarketMeta;

@@ -1,4 +1,6 @@
 export class FredUnavailableError extends Error {}
+/** No FRED_API_KEY: a setup problem, not an outage — retrying can't help. */
+export class FredNotConfiguredError extends FredUnavailableError {}
 
 export interface FredObservation {
   date: string;
@@ -84,7 +86,7 @@ export function createFredService(deps: FredServiceDeps = {}) {
 
   async function getSummary(): Promise<FredSummary> {
     if (!apiKey) {
-      throw new FredUnavailableError('FRED_API_KEY is not configured');
+      throw new FredNotConfiguredError('FRED_API_KEY is not configured');
     }
     if (cache && cache.expiresAt > now()) {
       return cache.data;

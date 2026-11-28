@@ -1,4 +1,4 @@
-import { ErrorState } from './ui/StateViews';
+import { EmptyState, ErrorState } from './ui/StateViews';
 import { StatTile } from './ui/Stat';
 import { formatDate } from '../lib/format';
 import type { FredObservation, FredSummary } from '../types/market';
@@ -7,6 +7,8 @@ interface FundamentalsPanelProps {
   status: 'loading' | 'error' | 'ready';
   fundamentals: FredSummary | null;
   errorMessage?: string;
+  /** The server has no FRED key: explain it instead of offering a Retry that can't help. */
+  notConfigured?: boolean;
   onRetry: () => void;
 }
 
@@ -60,7 +62,7 @@ function FundamentalsTile({ indicator, obs }: { indicator: IndicatorDef; obs: Fr
   );
 }
 
-export function FundamentalsPanel({ status, fundamentals, errorMessage, onRetry }: FundamentalsPanelProps) {
+export function FundamentalsPanel({ status, fundamentals, errorMessage, notConfigured = false, onRetry }: FundamentalsPanelProps) {
   if (status === 'loading') {
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -68,6 +70,16 @@ export function FundamentalsPanel({ status, fundamentals, errorMessage, onRetry 
           <div key={i} className="h-20 skeleton rounded-lg" />
         ))}
       </div>
+    );
+  }
+
+  if (notConfigured) {
+    return (
+      <EmptyState
+        compact
+        title="Macro data isn't connected here"
+        description="The Fed funds rate, real yield, CPI and dollar index come from the St. Louis Fed (FRED) API, which this server hasn't been given a key for."
+      />
     );
   }
 
