@@ -37,16 +37,15 @@ export function NetworkBadge({ className }: { className?: string }) {
 }
 
 /**
- * Wraps any transaction-building UI with a clear notice when the wallet is not on mainnet, so
- * "this pool" (mainnet data) and "this transaction" (devnet) can't be confused.
+ * Transaction UIs are devnet-only, even when configuration points at another cluster.
  */
 export function DevnetGuard({ children, title = 'Test network' }: { children: ReactNode; title?: string }) {
-  if (WALLET_CLUSTER === 'mainnet-beta') return <>{children}</>;
+  if (WALLET_CLUSTER !== 'devnet') return <Callout size="sm" title="Transactions are available on devnet only.">Configure a devnet RPC and switch your wallet to devnet before continuing.</Callout>;
   const name = clusterLabel(WALLET_CLUSTER);
   return (
     <div className="overflow-hidden rounded-lg border border-warn/30">
       <Callout size="sm" title={`${title}: transactions here run on Solana ${name}.`}>
-        They use {name} tokens with no real value and a {name} pool address — not the mainnet pool shown above. Switch your wallet to {name} before signing.
+        They use {name} tokens with no real value and a {name} pool address. Market data elsewhere in Binwise is from mainnet. Switch your wallet to {name} before signing.
       </Callout>
       {children}
     </div>

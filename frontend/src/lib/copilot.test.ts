@@ -15,6 +15,7 @@ function pos(over: Partial<Position> & { label?: string } = {}): PositionView {
     currentPrice: 100,
     liquidity: { xAmount: 1, yAmount: 100, valueInQuote: 1000 },
     fees: { xAmount: 0, yAmount: 1, valueInQuote: 1 },
+    unclaimedFees: { xAmount: 0, yAmount: 1, valueInQuote: 1 },
     ...rest,
   };
   return { position, label };
@@ -54,7 +55,7 @@ describe('buildInbox', () => {
   });
 
   it('nudges about unclaimed fees once they reach 1% of the position', () => {
-    const items = buildInbox([pos({ fees: { xAmount: 0, yAmount: 0, valueInQuote: 15 } })]);
+    const items = buildInbox([pos({ unclaimedFees: { xAmount: 0, yAmount: 0, valueInQuote: 15 } })]);
     expect(items.some((i) => i.action === 'claim')).toBe(true);
   });
 });

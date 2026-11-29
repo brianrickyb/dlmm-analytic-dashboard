@@ -14,6 +14,7 @@ function position(overrides: Partial<Position> = {}): Position {
     upperPrice: 120,
     liquidity: { xAmount: 50, yAmount: 5000, valueInQuote: 10750 },
     fees: { xAmount: 0, yAmount: 45, valueInQuote: 45 },
+    unclaimedFees: { xAmount: 0, yAmount: 0, valueInQuote: 0 },
     ...overrides,
   };
 }

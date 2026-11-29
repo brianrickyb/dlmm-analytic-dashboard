@@ -98,7 +98,7 @@ export function buildInbox(views: PositionView[]): InboxItem[] {
       });
     }
     const value = position.liquidity.valueInQuote;
-    const fees = position.fees.valueInQuote;
+    const fees = position.unclaimedFees.valueInQuote;
     if (value > 0 && fees / value >= FEE_NUDGE_RATIO) {
       items.push({
         id: `${key}:fees`,

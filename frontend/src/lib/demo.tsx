@@ -28,6 +28,7 @@ const pos = (
     currentPrice: current,
     liquidity: { xAmount: 0, yAmount: 0, valueInQuote: value },
     fees: { xAmount: 0, yAmount: 0, valueInQuote: fees },
+    unclaimedFees: { xAmount: 0, yAmount: 0, valueInQuote: fees },
   },
 });
 

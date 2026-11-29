@@ -15,6 +15,8 @@ export interface Position {
   upperPrice: number;
   liquidity: PositionAmounts;
   fees: PositionAmounts;
+  /** Still claimable; `fees` above includes past claims for P&L. */
+  unclaimedFees: PositionAmounts;
 }
 
 export interface PositionCostBasis {
@@ -27,6 +29,12 @@ export interface PositionCostBasis {
 
 export interface BuildTxResponse {
   transaction: string;
+  blockhash: string;
+  lastValidBlockHeight: number;
+}
+
+export interface PositionTransactionsResponse {
+  transactions: string[];
   blockhash: string;
   lastValidBlockHeight: number;
 }
