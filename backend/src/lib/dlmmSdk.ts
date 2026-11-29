@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import type { Connection, PublicKey, Transaction } from '@solana/web3.js';
+import type { AccountInfo, Connection, PublicKey, Transaction } from '@solana/web3.js';
 import type BN from 'bn.js';
 
 // @meteora-ag/dlmm@1.9.14 ships a broken dist/index.d.ts (raw JS/IDL data
@@ -35,6 +35,27 @@ export interface InitializePositionAndAddLiquidityParams {
 
 export interface DlmmPool {
   initializePositionAndAddLiquidityByStrategy(params: InitializePositionAndAddLiquidityParams): Promise<Transaction>;
+  program: { programId: PublicKey };
+  getPosition(address: PublicKey): Promise<ActionPosition>;
+  claimSwapFee(params: { owner: PublicKey; position: ActionPosition }): Promise<Transaction[]>;
+  closePositionIfEmpty(params: { owner: PublicKey; position: ActionPosition }): Promise<Transaction>;
+  removeLiquidity(params: {
+    user: PublicKey; position: PublicKey; fromBinId: number; toBinId: number;
+    bps: BN; shouldClaimAndClose: boolean;
+  }): Promise<Transaction[]>;
+}
+
+export interface ActionPosition extends OnChainLbPosition {
+  positionData: OnChainPositionData & { owner: PublicKey; feeOwner: PublicKey; rewardOne: BN; rewardTwo: BN };
+}
+
+export interface WrappedPosition {
+  owner(): PublicKey;
+  feeOwner(): PublicKey;
+  liquidityShares(): BN[];
+  lbPair(): PublicKey;
+  lowerBinId(): BN;
+  upperBinId(): BN;
 }
 
 export interface OnChainPositionData {
@@ -70,7 +91,8 @@ export interface OnChainPositionInfo {
 }
 
 interface DlmmStatic {
-  create(connection: Connection, poolAddress: PublicKey): Promise<DlmmPool>;
+  create(connection: Connection, poolAddress: PublicKey, options?: { cluster: 'devnet' }): Promise<DlmmPool>;
+  wrapPosition(program: DlmmPool['program'], address: PublicKey, account: AccountInfo<Buffer>): WrappedPosition;
   getAllLbPairPositionsByUser(connection: Connection, userPubKey: PublicKey): Promise<Map<string, OnChainPositionInfo>>;
   IDL: unknown;
   LBCLMM_PROGRAM_IDS: Record<string, string>;

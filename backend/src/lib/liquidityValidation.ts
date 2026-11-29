@@ -57,6 +57,23 @@ export const buildTxRequestSchema = z
 
 export type BuildTxRequest = z.infer<typeof buildTxRequestSchema>;
 
+export const positionActionRequestSchema = z.object({
+  poolAddress: pubkeyString,
+  positionAddress: pubkeyString,
+  userPublicKey: pubkeyString,
+});
+
+export const withdrawRequestSchema = positionActionRequestSchema.extend({
+  bps: z.number().int().min(1).max(10000),
+  claimAndClose: z.boolean(),
+}).refine((data) => !data.claimAndClose || data.bps === 10000, {
+  message: 'Claiming and closing requires a 100% withdrawal.',
+  path: ['claimAndClose'],
+});
+
+export type PositionActionRequest = z.infer<typeof positionActionRequestSchema>;
+export type WithdrawRequest = z.infer<typeof withdrawRequestSchema>;
+
 export function parseBuildTxRequest(
   body: unknown,
 ): { success: true; data: BuildTxRequest } | { success: false; error: string } {

@@ -5,6 +5,8 @@ import { parseBuildTxRequest, type BuildTxRequest } from '../lib/liquidityValida
 import { createConnection } from '../lib/solanaConnection.js';
 import { loadDlmmSdk, StrategyType, type DlmmPool } from '../lib/dlmmSdk.js';
 import { SolanaUnavailableError, PoolNotFoundError } from '../lib/dlmmError.js';
+import { positionActionRequestSchema, withdrawRequestSchema } from '../lib/liquidityValidation.js';
+import { buildPositionAction, PositionActionError } from '../lib/positionActions.js';
 
 export type BuildTxFn = (
   input: BuildTxRequest,
@@ -85,6 +87,21 @@ export function registerLiquidityRoutes(app: FastifyInstance, deps: { buildTx?: 
   // simulation for compute-unit estimation, a blockhash fetch) — bounded
   // per-IP so an anonymous caller can't turn this into a devnet RPC bill.
   const routeOptions = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
+
+  for (const action of ['claim-fees', 'withdraw'] as const) {
+    app.post(`/api/liquidity/${action}`, routeOptions, async (request, reply) => {
+      const schema = action === 'withdraw' ? withdrawRequestSchema : positionActionRequestSchema;
+      const parsed = schema.safeParse(request.body);
+      if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid request body.' });
+      try {
+        return await buildPositionAction(parsed.data);
+      } catch (err) {
+        if (err instanceof PositionActionError) return reply.code(err.statusCode).send({ error: err.message });
+        request.log.error({ err }, 'position action failed');
+        return reply.code(503).send({ error: err instanceof SolanaUnavailableError ? err.message : 'Unable to prepare the position transaction.' });
+      }
+    });
+  }
 
   app.post('/api/liquidity/build-tx', routeOptions, async (request, reply) => {
     const parsed = parseBuildTxRequest(request.body);

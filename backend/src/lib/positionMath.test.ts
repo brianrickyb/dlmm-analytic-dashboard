@@ -49,6 +49,7 @@ describe('computePositionSummary', () => {
     expect(summary.fees.yAmount).toBeCloseTo(3, 10);
     // feesValueInQuote = xAmount*currentPrice + yAmount = 0.03*1000 + 3 = 33
     expect(summary.fees.valueInQuote).toBeCloseTo(33, 6);
+    expect(summary.unclaimedFees).toEqual({ xAmount: 0.01, yAmount: 1, valueInQuote: 11 });
   });
 
   it('computes lowerPrice/upperPrice from the bin range, independent of the active bin', () => {

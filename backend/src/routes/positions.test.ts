@@ -19,6 +19,7 @@ describe('GET /api/positions', () => {
         upperPrice: 1100,
         liquidity: { xAmount: 5, yAmount: 500, valueInQuote: 5500 },
         fees: { xAmount: 0.01, yAmount: 1, valueInQuote: 11 },
+        unclaimedFees: { xAmount: 0.01, yAmount: 1, valueInQuote: 11 },
       },
     ];
     const app = Fastify();
