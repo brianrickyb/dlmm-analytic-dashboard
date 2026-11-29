@@ -5,6 +5,7 @@ import { Card } from '../components/ui/Card';
 import { SearchInput } from '../components/ui/Input';
 import { Disclosure } from '../components/ui/Disclosure';
 import { EmptyState } from '../components/ui/StateViews';
+import { BRAND } from '../lib/brand';
 
 const CATEGORY_ORDER: { key: GlossaryCategory; label: string }[] = [
   { key: 'web3-basics', label: 'Web3 & crypto basics' },
@@ -29,11 +30,11 @@ export function FaqPage() {
     <div className="page-enter space-y-8">
       <PageHeader
         title="FAQ & glossary"
-        description={`Plain-language definitions for the ${glossary.length} terms used across Meridian. The same definitions appear when you hover an underlined term anywhere in the app.`}
+        description={`Plain-language definitions for the ${glossary.length} terms used across ${BRAND.name}. The same definitions appear when you hover an underlined term anywhere in the app.`}
       />
 
       <Card padding="lg" className="border-accent/20">
-        <h2 className="text-base font-semibold text-fg">About Meridian</h2>
+        <h2 className="text-base font-semibold text-fg">About {BRAND.name}</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
           A portfolio project analyzing Meteora DLMM pools on Solana, crypto news, futures positioning, and gold &amp; forex markets. Nothing here —
           including the trending watchlist, long/short positioning tables, technical readouts, or the ML direction signal — is financial advice or a

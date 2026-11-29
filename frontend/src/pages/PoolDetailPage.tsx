@@ -19,6 +19,7 @@ import { Address } from '../components/web3/Address';
 import { PairLogo } from '../components/web3/TokenLogo';
 import { DevnetGuard } from '../components/web3/Network';
 import { DATA_CLUSTER } from '../lib/solana/cluster';
+import { BRAND } from '../lib/brand';
 
 type ChartKey = 'tvlUsd' | 'volume24hUsd' | 'feeApr24h';
 
@@ -76,7 +77,7 @@ export function PoolDetailPage() {
             <h1 className="sr-only">Pool not found</h1>
             <EmptyState
               title="Pool not found"
-              description="This pool isn't in Meridian's tracked set — it may be outside the top 50 by TVL, or the address is wrong."
+              description={`This pool isn't in ${BRAND.name}'s tracked set — it may be outside the top 50 by TVL, or the address is wrong.`}
               action={
                 <Link to="/" className={buttonClasses({ variant: 'primary' })}>
                   Browse pools

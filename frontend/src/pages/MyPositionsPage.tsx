@@ -19,6 +19,7 @@ import { EmptyState, ErrorState } from '../components/ui/StateViews';
 import { Address } from '../components/web3/Address';
 import { cn } from '../components/ui/cn';
 import { WalletIcon } from '../components/ui/icons';
+import { BRAND } from '../lib/brand';
 
 type PnlState =
   | { status: 'idle' }
@@ -60,7 +61,7 @@ export function MyPositionsPage() {
         <EmptyState
           icon={walletIcon}
           title="Connect a wallet to see your positions"
-          description="Meridian only reads your public address — nothing is signed until you add liquidity."
+          description={`${BRAND.name} only reads your public address — nothing is signed until you add liquidity.`}
           action={
             <Button variant="primary" onClick={walletModal.open}>
               Connect wallet

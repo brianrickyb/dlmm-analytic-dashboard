@@ -12,6 +12,7 @@ import { ErrorState } from '../components/ui/StateViews';
 import { StatRow } from '../components/ui/Stat';
 import { Address } from '../components/web3/Address';
 import { WalletConnectButton } from '../components/WalletConnectButton';
+import { BRAND } from '../lib/brand';
 
 export function AccountPage() {
   const { session, loading, signOut } = useAuth();
@@ -48,7 +49,7 @@ export function AccountPage() {
 
   return (
     <div className="page-enter space-y-6">
-      <PageHeader title="Account" description="Your Meridian sign-in. Wallets are connected separately and never linked to this account." />
+      <PageHeader title="Account" description={`Your ${BRAND.name} sign-in. Wallets are connected separately and never linked to this account.`} />
 
       {account.status === 'error' ? (
         <ErrorState title="Couldn't load your account" message={account.error} onRetry={account.retry} />

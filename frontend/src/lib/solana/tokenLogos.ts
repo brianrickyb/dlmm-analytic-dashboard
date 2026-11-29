@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
  * memory and sessionStorage, and a miss is cached as `null` so we never re-ask for it.
  */
 const ENDPOINT = 'https://lite-api.jup.ag/tokens/v2/search';
-const STORAGE_KEY = 'meridian-token-logos-v1';
+const STORAGE_KEY = 'binwise-token-logos-v1';
 const BATCH_LIMIT = 100;
 
 type Entry = string | null; // url, or null = known to have no logo

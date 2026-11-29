@@ -3,6 +3,7 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletReadyState } from '@solana/wallet-adapter-base';
 import { Modal } from '../ui/Modal';
 import { WALLET_CLUSTER, clusterLabel } from '../../lib/solana/cluster';
+import { BRAND } from '../../lib/brand';
 
 function isReady(state: WalletReadyState) {
   return state === WalletReadyState.Installed || state === WalletReadyState.Loadable;
@@ -30,7 +31,7 @@ export function WalletPickerModal({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="Connect a wallet"
-      description={`Read-only until you sign. Transactions in Meridian run on Solana ${clusterLabel(WALLET_CLUSTER)}.`}
+      description={`Read-only until you sign. Transactions in ${BRAND.name} run on Solana ${clusterLabel(WALLET_CLUSTER)}.`}
     >
       {installed.length > 0 ? (
         <ul className="space-y-1.5" aria-label="Detected wallets">

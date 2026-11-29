@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 
 export type Theme = 'dark' | 'light';
 
-const STORAGE_KEY = 'meridian-theme';
+const STORAGE_KEY = 'binwise-theme';
 
 interface ThemeContextValue {
   theme: Theme;
