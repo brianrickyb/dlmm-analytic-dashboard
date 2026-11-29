@@ -45,6 +45,12 @@ export interface PoolSnapshot {
 
 export class MeteoraUnavailableError extends Error {}
 
+/** One daily close (price of token X in token Y). */
+export interface PricePoint {
+  date: string;
+  close: number;
+}
+
 export interface MeteoraServiceDeps {
   fetchImpl?: typeof fetch;
   now?: () => number;
@@ -409,5 +415,34 @@ export function createMeteoraService(deps: MeteoraServiceDeps = {}) {
     return snapshots;
   }
 
-  return { getPools, getPoolByAddress, getPoolHistory };
+  const pricesCache = new Map<string, { expiresAt: number; data: PricePoint[] }>();
+  const pricesInFlight = new Map<string, Promise<PricePoint[]>>();
+
+  /**
+   * Daily closing prices straight from Meteora's OHLCV endpoint. Unlike getPoolHistory this needs
+   * no TVL rows from our database, so the Range Planner (volatility, backtests) works even when
+   * the snapshot table is empty or the database is unreachable.
+   */
+  function getPoolPrices(address: string, days: number): Promise<PricePoint[]> {
+    const cacheKey = `${address}:${days}`;
+    const cached = pricesCache.get(cacheKey);
+    if (cached && cached.expiresAt > now()) return Promise.resolve(cached.data);
+    let inFlight = pricesInFlight.get(cacheKey);
+    if (!inFlight) {
+      inFlight = fetchOhlcv(fetchImpl, address, days, now)
+        .then((points) => {
+          const data = points
+            .filter((pt) => pt.value > 0)
+            .sort((a, b) => a.day.localeCompare(b.day))
+            .map((pt) => ({ date: pt.day, close: pt.value }));
+          pricesCache.set(cacheKey, { expiresAt: now() + historyCacheTtlMs, data });
+          return data;
+        })
+        .finally(() => pricesInFlight.delete(cacheKey));
+      pricesInFlight.set(cacheKey, inFlight);
+    }
+    return inFlight;
+  }
+
+  return { getPools, getPoolByAddress, getPoolHistory, getPoolPrices };
 }
