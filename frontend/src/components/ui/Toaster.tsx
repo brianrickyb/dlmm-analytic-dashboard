@@ -63,7 +63,7 @@ export function Toaster() {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-3 z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-90">
+    <div className="pointer-events-none fixed inset-x-3 bottom-[calc(var(--tabbar-h)+0.75rem)] z-50 flex flex-col items-end gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-90">
       <div aria-live="polite" role="status" className="flex w-full flex-col gap-2">
         {renderList(polite)}
       </div>

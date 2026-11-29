@@ -15,6 +15,7 @@ import {
   type Preset,
 } from '../lib/rangePlanner';
 import { Card } from './ui/Card';
+import { useSettings } from '../lib/settings';
 import { Badge } from './ui/Badge';
 import { SegmentedControl } from './ui/SegmentedControl';
 import { Field, Input } from './ui/Input';
@@ -46,7 +47,8 @@ export function RangePlanner({ pool }: { pool: PoolWithStats }) {
 
   const [preset, setPreset] = useState<Preset | undefined>('recommended');
   const [range, setRange] = useState<{ lower: number; upper: number } | null>(null);
-  const [deposit, setDeposit] = useState('1000');
+  const { settings } = useSettings();
+  const [deposit, setDeposit] = useState(() => String(settings.plannerDepositUsd));
 
   // Initialise (and re-initialise per pool) to the Recommended range once volatility is known.
   useEffect(() => {

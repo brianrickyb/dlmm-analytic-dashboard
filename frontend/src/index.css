@@ -205,10 +205,11 @@
 /* Shell geometry shared by Layout and page-level sticky toolbars (one source of truth). */
 :root {
   --header-h: 3.5rem; /* mobile top bar */
+  --tabbar-h: 4rem;   /* mobile bottom tabs */
   --gutter: 1rem;     /* <main> horizontal padding */
 }
 @media (min-width: 640px) { :root { --gutter: 1.5rem; } }
-@media (min-width: 768px) { :root { --header-h: 0px; } }
+@media (min-width: 768px) { :root { --header-h: 0px; --tabbar-h: 0px; } }
 @media (min-width: 1024px) { :root { --gutter: 2rem; } }
 
 html { background: var(--bg); }

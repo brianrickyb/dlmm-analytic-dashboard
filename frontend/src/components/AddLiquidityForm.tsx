@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { PublicKey, Transaction } from '@solana/web3.js';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { buildAddLiquidityTx } from '../lib/api/liquidity';
@@ -10,6 +11,8 @@ import { WALLET_CLUSTER, clusterLabel } from '../lib/solana/cluster';
 import { base64ToUint8Array } from '../lib/solana/encoding';
 import { classifyWalletError } from '../lib/wallet/walletErrors';
 import { Button } from './ui/Button';
+import { useSettings } from '../lib/settings';
+import { formatPercent } from '../lib/format';
 import { FormError } from './ui/StateViews';
 import { Field, Input } from './ui/Input';
 import { cn } from './ui/cn';
@@ -63,6 +66,7 @@ export function AddLiquidityForm() {
   const { bump } = usePositionsRefresh();
   const toast = useToast();
   const walletModal = useWalletModal();
+  const { settings } = useSettings();
 
   // This form only ever builds transactions against SOLANA_RPC_URL (devnet).
   // The Pools page shows real Meteora pools, but those are mainnet
@@ -108,6 +112,7 @@ export function AddLiquidityForm() {
         minBinId: Number(minBinId),
         maxBinId: Number(maxBinId),
         userPublicKey: publicKey.toBase58(),
+        slippageBps: settings.slippageBps,
       });
 
       const tx = Transaction.from(base64ToUint8Array(built.transaction));
@@ -221,6 +226,12 @@ export function AddLiquidityForm() {
               ))}
             </ol>
           ) : null}
+          <p className="text-xs text-muted">
+            Max slippage <span className="tabular font-semibold text-fg">{formatPercent(settings.slippageBps / 100, { digits: settings.slippageBps % 100 === 0 ? 0 : 1 })}</span> ·{' '}
+            <Link to="/settings" className="text-accent underline-offset-2 hover:underline">
+              change in Settings
+            </Link>
+          </p>
           {connected ? (
             <Button type="submit" variant="primary" size="lg" block loading={busy}>
               {busy ? STEP_COPY[state as keyof typeof STEP_COPY].button : state === 'error' ? 'Try again' : 'Add liquidity'}

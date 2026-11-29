@@ -20,6 +20,7 @@ import { WalletIcon } from '../components/ui/icons';
 import { BrandMark } from '../components/BrandMark';
 import { ComingSoonButton } from '../components/portfolio/ComingSoon';
 import { cn } from '../components/ui/cn';
+import { Onboarding } from '../components/Onboarding';
 
 const TONE_LABEL: Record<InboxTone, string> = { urgent: 'Urgent', attention: 'Attention', healthy: 'Healthy' };
 const TONE_COLOR: Record<InboxTone, string> = { urgent: 'var(--red)', attention: 'var(--amber)', healthy: 'var(--green)' };
@@ -41,7 +42,7 @@ function InboxCard({ item, primary }: { item: InboxItem; primary: boolean }) {
         {TONE_LABEL[item.tone]}
       </div>
       <div className="min-w-0">
-        <p className="text-sm font-semibold leading-snug text-fg">{item.title}</p>
+        <p className="text-[15px] font-semibold leading-snug text-fg">{item.title}</p>
         <p className="mt-1 text-xs text-muted">{item.detail}</p>
       </div>
       <div className="col-span-2 flex justify-end sm:col-span-1">
@@ -143,6 +144,7 @@ export function CopilotPage() {
   if (portfolio.source === 'none') {
     return (
       <div className="page-enter py-10">
+        <Onboarding />
         <h1 className="sr-only">{BRAND.name} Copilot</h1>
         <EmptyState
           icon={<BrandMark size={28} className="border-0 bg-transparent" />}
@@ -173,6 +175,7 @@ export function CopilotPage() {
 
   return (
     <div className="page-enter space-y-6">
+      <Onboarding />
       <PageHeader
         eyebrow={new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
         title={greeting()}
@@ -209,7 +212,7 @@ export function CopilotPage() {
             <section aria-labelledby="inbox-heading">
               <div className="mb-3 flex items-end justify-between gap-2">
                 <div>
-                  <h2 id="inbox-heading" className="text-base font-semibold text-fg">
+                  <h2 id="inbox-heading" className="text-lg font-semibold tracking-tight text-fg">
                     Needs attention
                   </h2>
                   <p className="mt-0.5 text-xs text-muted">Ordered by urgency</p>

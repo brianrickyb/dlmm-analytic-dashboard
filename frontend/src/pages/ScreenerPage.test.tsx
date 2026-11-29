@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { ScreenerPage } from './ScreenerPage';
 import type { MajorsResponse, PumpCandidate, TrendingCoin } from '../types/screener';
 
@@ -46,7 +47,11 @@ function renderPage() {
   apiMocks.fetchMajors.mockResolvedValue(makeMajors());
   apiMocks.fetchTrending.mockResolvedValue(makeTrending());
   apiMocks.fetchPumpWatch.mockResolvedValue(makePumpWatch());
-  return render(<ScreenerPage />);
+  return render(
+    <MemoryRouter>
+      <ScreenerPage />
+    </MemoryRouter>,
+  );
 }
 
 describe('ScreenerPage — search filter', () => {

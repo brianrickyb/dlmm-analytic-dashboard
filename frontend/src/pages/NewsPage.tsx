@@ -5,6 +5,7 @@ import { fetchNews } from '../lib/api/news';
 import { useAsync } from '../lib/useAsync';
 import { useDebounced } from '../lib/useDebounced';
 import { PageHeader } from '../components/ui/PageHeader';
+import { LabsNotice } from '../components/LabsNotice';
 import { Disclosure } from '../components/ui/Disclosure';
 import type { NewsSource } from '../types/news';
 
@@ -20,7 +21,9 @@ export function NewsPage() {
 
   return (
     <div className="page-enter space-y-6">
+      <LabsNotice />
       <PageHeader
+        eyebrow="Labs"
         title="Crypto news"
         description="Live headlines aggregated from CoinDesk, Cointelegraph, The Block, and Decrypt, each tagged with a rough sentiment read."
       />

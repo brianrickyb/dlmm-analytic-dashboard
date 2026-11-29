@@ -6,6 +6,7 @@ import { TradingViewTickerTape } from '../components/TradingViewTickerTape';
 import { fetchMajors, fetchTrending, fetchPumpWatch } from '../lib/api/screener';
 import { useAsync } from '../lib/useAsync';
 import { PageHeader } from '../components/ui/PageHeader';
+import { LabsNotice } from '../components/LabsNotice';
 import { Section } from '../components/ui/Card';
 import { SearchInput } from '../components/ui/Input';
 import { SkeletonRows } from '../components/ui/Skeleton';
@@ -37,7 +38,9 @@ export function ScreenerPage() {
 
   return (
     <div className="page-enter space-y-8">
+      <LabsNotice />
       <PageHeader
+        eyebrow="Labs"
         title="Screener"
         description="Three independent signals: futures positioning on major pairs, coins with a spike in search interest, and freshly created pools with an unusual price move. None of this is investment advice."
       />

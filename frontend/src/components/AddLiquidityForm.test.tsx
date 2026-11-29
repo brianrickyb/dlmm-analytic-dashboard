@@ -5,6 +5,8 @@ import { ToastProvider } from '../lib/toast/ToastContext';
 import { Toaster } from './ui/Toaster';
 import { PositionsRefreshProvider } from '../lib/positionsRefresh';
 import { WalletModalProvider } from '../lib/wallet/WalletModalContext';
+import { SettingsProvider } from '../lib/settings';
+import { MemoryRouter } from 'react-router-dom';
 
 const wallet = vi.hoisted(() => ({
   connected: true,
@@ -32,6 +34,8 @@ const VALID_POOL = '11111111111111111111111111111111';
 
 function renderForm() {
   return render(
+    <MemoryRouter>
+    <SettingsProvider>
     <ToastProvider>
       <PositionsRefreshProvider>
         <WalletModalProvider>
@@ -39,7 +43,9 @@ function renderForm() {
         </WalletModalProvider>
       </PositionsRefreshProvider>
       <Toaster />
-    </ToastProvider>,
+    </ToastProvider>
+    </SettingsProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -92,7 +98,8 @@ describe('AddLiquidityForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add liquidity' }));
 
     expect(await screen.findByText('Liquidity added')).toBeInTheDocument();
-    expect(api.buildAddLiquidityTx).toHaveBeenCalledWith(expect.objectContaining({ poolAddress: VALID_POOL, minBinId: -5, maxBinId: 5 }));
+    // Max slippage comes from Settings (default 1% = 100 bps) and is sent with the build request.
+    expect(api.buildAddLiquidityTx).toHaveBeenCalledWith(expect.objectContaining({ poolAddress: VALID_POOL, minBinId: -5, maxBinId: 5, slippageBps: 100 }));
     expect(connection.confirmTransaction).toHaveBeenCalledWith({ signature: '5igNaTure', blockhash: 'bh', lastValidBlockHeight: 1 }, 'confirmed');
     for (const link of screen.getAllByRole('link', { name: /Solscan/ })) {
       expect(link.getAttribute('href')).toContain('/tx/5igNaTure');

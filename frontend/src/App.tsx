@@ -5,6 +5,7 @@ import { PositionsRefreshProvider } from './lib/positionsRefresh';
 import { AuthProvider } from './lib/auth/AuthContext';
 import { ThemeProvider } from './lib/theme/ThemeContext';
 import { DemoProvider } from './lib/demo';
+import { SettingsProvider } from './lib/settings';
 import { ToastProvider } from './lib/toast/ToastContext';
 import { Toaster } from './components/ui/Toaster';
 import { Layout } from './components/Layout';
@@ -15,6 +16,8 @@ import { Skeleton, SkeletonTiles } from './components/ui/Skeleton';
 // every page eagerly produced a >500kB minified chunk. The home page stays eager
 // (first paint / LCP) — that's Copilot now; everything else loads on navigation.
 const PoolListPage = lazy(() => import('./pages/PoolListPage').then((m) => ({ default: m.PoolListPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const LabsPage = lazy(() => import('./pages/LabsPage').then((m) => ({ default: m.LabsPage })));
 const AlertsPage = lazy(() => import('./pages/AlertsPage').then((m) => ({ default: m.AlertsPage })));
 const PoolDetailPage = lazy(() => import('./pages/PoolDetailPage').then((m) => ({ default: m.PoolDetailPage })));
 const NewsPage = lazy(() => import('./pages/NewsPage').then((m) => ({ default: m.NewsPage })));
@@ -44,6 +47,7 @@ function PageFallback() {
 function App() {
   return (
     <ThemeProvider>
+      <SettingsProvider>
       <ToastProvider>
         <WalletContextProvider>
           <PositionsRefreshProvider>
@@ -55,6 +59,8 @@ function App() {
                       <Route path="/" element={<CopilotPage />} />
                       <Route path="/pools" element={<PoolListPage />} />
                       <Route path="/alerts" element={<AlertsPage />} />
+                      <Route path="/settings" element={<SettingsPage />} />
+                      <Route path="/labs" element={<LabsPage />} />
                       <Route path="/pools/:poolId" element={<PoolDetailPage />} />
                       <Route path="/news" element={<NewsPage />} />
                       <Route path="/screener" element={<ScreenerPage />} />
@@ -75,6 +81,7 @@ function App() {
         </WalletContextProvider>
         <Toaster />
       </ToastProvider>
+      </SettingsProvider>
     </ThemeProvider>
   );
 }
