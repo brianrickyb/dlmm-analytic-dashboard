@@ -8,6 +8,8 @@ export function buildAddLiquidityTx(params: {
   minBinId: number;
   maxBinId: number;
   userPublicKey: string;
+  /** Max slippage in basis points (100 = 1%); the backend defaults to 100 when omitted. */
+  slippageBps?: number;
 }): Promise<BuildTxResponse> {
   return request<BuildTxResponse>('/api/liquidity/build-tx', {
     fallback: 'Failed to build the transaction.',

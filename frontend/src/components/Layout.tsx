@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { useAuth } from '../lib/auth/AuthContext';
 import { useTheme } from '../lib/theme/ThemeContext';
 import { WalletConnectButton } from './WalletConnectButton';
 import { NetworkBadge } from './web3/Network';
@@ -168,6 +167,44 @@ function SidebarLink({
   );
 }
 
+/** Phone navigation: core destinations always one tap away; everything else behind "More". */
+function BottomTabs({ onMore, moreExpanded }: { onMore: () => void; moreExpanded: boolean }) {
+  const { pathname } = useLocation();
+  const core = NAV_GROUPS[0].links;
+  const moreActive = !core.some((l) => isNavActive(pathname, l));
+  return (
+    <nav
+      aria-label="Primary"
+      className="fixed inset-x-0 bottom-0 z-20 grid h-[var(--tabbar-h)] grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+    >
+      {core.map((link) => {
+        const active = isNavActive(pathname, link);
+        return (
+          <Link
+            key={link.to}
+            to={link.to}
+            aria-current={active ? 'page' : undefined}
+            className={cn('flex flex-col items-center justify-center gap-1 text-[11px] font-semibold', active ? 'text-accent' : 'text-muted')}
+          >
+            {link.icon}
+            {link.label}
+          </Link>
+        );
+      })}
+      <button
+        type="button"
+        onClick={onMore}
+        aria-expanded={moreExpanded}
+        aria-controls={DRAWER_ID}
+        className={cn('flex flex-col items-center justify-center gap-1 text-[11px] font-semibold', moreActive ? 'text-accent' : 'text-muted')}
+      >
+        {icon(<path d="M5 12h.01M12 12h.01M19 12h.01" />)}
+        More
+      </button>
+    </nav>
+  );
+}
+
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
   const next = theme === 'dark' ? 'light' : 'dark';
@@ -194,7 +231,6 @@ function ThemeToggle() {
 }
 
 function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
-  const { session } = useAuth();
   const { pathname } = useLocation();
 
   return (
@@ -207,7 +243,13 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
             <div className="mb-1.5 flex items-center gap-2 px-2.5">
-              <p className="text-2xs font-bold uppercase tracking-[0.13em] text-faint">{group.label}</p>
+              {group.experimental ? (
+                <Link to="/labs" onClick={onNavigate} className="text-2xs font-bold uppercase tracking-[0.13em] text-faint hover:text-fg">
+                  {group.label}
+                </Link>
+              ) : (
+                <p className="text-2xs font-bold uppercase tracking-[0.13em] text-faint">{group.label}</p>
+              )}
               {group.experimental ? <Badge variant="warning">Experimental</Badge> : null}
             </div>
             <ul className="flex flex-col gap-0.5">
@@ -225,24 +267,18 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
         <NetworkBadge />
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            {session ? (
-              <SidebarLink
-                to="/account"
-                label={session.user.email}
-                active={pathname === '/account'}
-                onNavigate={onNavigate}
-                truncate
-                icon={icon(<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z" />)}
-              />
-            ) : (
-              <SidebarLink
-                to="/login"
-                label="Sign in"
-                active={pathname === '/login' || pathname === '/signup'}
-                onNavigate={onNavigate}
-                icon={icon(<path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3" />)}
-              />
-            )}
+            <SidebarLink
+              to="/settings"
+              label="Settings"
+              active={pathname === '/settings' || pathname === '/account' || pathname === '/login' || pathname === '/signup'}
+              onNavigate={onNavigate}
+              icon={icon(
+                  <>
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
+                  </>,
+                )}
+            />
           </div>
           <ThemeToggle />
         </div>
@@ -333,11 +369,12 @@ export function Layout({ children }: { children: ReactNode }) {
               <SidebarContent onNavigate={closeDrawer} />
             </aside>
           </div>
+          <BottomTabs onMore={() => setDrawerOpen(true)} moreExpanded={drawerOpen} />
         </>
       )}
 
       <DemoBanner />
-      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-[var(--gutter)] py-6 focus:outline-none sm:py-8" inert={drawerOpen}>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-[var(--gutter)] pt-6 pb-[calc(var(--tabbar-h)+1.5rem)] focus:outline-none sm:pt-8 md:pb-8" inert={drawerOpen}>
         {children}
       </main>
     </div>

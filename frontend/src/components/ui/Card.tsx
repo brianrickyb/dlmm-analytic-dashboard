@@ -39,8 +39,8 @@ export function CardHeader({
   return (
     <div className={cn('mb-3 flex flex-wrap items-start justify-between gap-2', className)}>
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold text-fg">{title}</h2>
-        {subtitle ? <p className="mt-0.5 text-xs text-muted">{subtitle}</p> : null}
+        <h2 className="text-base font-semibold tracking-tight text-fg">{title}</h2>
+        {subtitle ? <p className="mt-1 text-xs text-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
     </div>

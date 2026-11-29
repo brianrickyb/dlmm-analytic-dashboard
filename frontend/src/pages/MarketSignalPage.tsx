@@ -11,6 +11,7 @@ import { formatPairPrice } from '../lib/format';
 import { DEFAULT_MARKET_KEY, MARKET_OPTIONS, getMarketOption, type MarketOption } from '../lib/markets';
 import { useAsync, type AsyncStatus } from '../lib/useAsync';
 import { PageHeader } from '../components/ui/PageHeader';
+import { LabsNotice } from '../components/LabsNotice';
 import { Section } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Callout } from '../components/ui/StateViews';
@@ -73,8 +74,9 @@ export function MarketSignalPage() {
 
   return (
     <div className="page-enter space-y-8">
+      <LabsNotice />
       <PageHeader
-        eyebrow="Forex & Gold"
+        eyebrow="Labs · Forex & Gold"
         title={`${market.pair} Market Signal`}
         description={`${market.label} price, a technical readout with directional signal, live news sentiment,${isGold ? ' an experimental ML direction signal,' : ''} and macro fundamentals — all in one place.`}
         actions={

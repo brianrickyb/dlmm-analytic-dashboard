@@ -36,7 +36,7 @@ export function StatTile({
       ) : null}
       <div className="relative text-xs font-medium text-muted">{label}</div>
       <div
-        className="tabular relative mt-1.5 truncate text-xl font-semibold tracking-tight sm:text-2xl"
+        className="tabular relative mt-2 truncate text-[22px] font-semibold leading-tight tracking-tight sm:text-2xl"
         style={{ color: accent ?? (hero ? 'var(--green)' : 'var(--text)') }}
       >
         {value}
@@ -51,7 +51,7 @@ export function StatRow({ label, value, accent, className }: { label: ReactNode;
   return (
     <div className={cn('min-w-0', className)}>
       <div className="text-xs text-muted">{label}</div>
-      <div className="tabular mt-0.5 truncate text-sm font-semibold" style={{ color: accent ?? 'var(--text)' }}>
+      <div className="tabular mt-1 truncate text-base font-semibold" style={{ color: accent ?? 'var(--text)' }}>
         {value}
       </div>
     </div>
