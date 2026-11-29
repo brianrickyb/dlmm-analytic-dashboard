@@ -21,6 +21,7 @@ export interface PositionSummary {
   upperPrice: number;
   liquidity: PositionAmounts;
   fees: PositionAmounts;
+  unclaimedFees: PositionAmounts;
 }
 
 export interface ComputePositionSummaryInput {
@@ -64,5 +65,6 @@ export function computePositionSummary(input: ComputePositionSummaryInput): Posi
     upperPrice,
     liquidity: toAmounts(input.totalXAmount, input.totalYAmount, input.decimalsX, input.decimalsY, currentPrice),
     fees: toAmounts(totalFeeX, totalFeeY, input.decimalsX, input.decimalsY, currentPrice),
+    unclaimedFees: toAmounts(input.feeX, input.feeY, input.decimalsX, input.decimalsY, currentPrice),
   };
 }

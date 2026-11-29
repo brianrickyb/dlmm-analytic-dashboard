@@ -1,5 +1,25 @@
-import type { BuildTxResponse } from '../../types/liquidity';
+import type { BuildTxResponse, PositionTransactionsResponse } from '../../types/liquidity';
 import { request } from './client';
+
+export interface PositionActionParams {
+  poolAddress: string;
+  positionAddress: string;
+  userPublicKey: string;
+}
+
+export function buildClaimFeesTx(params: PositionActionParams): Promise<PositionTransactionsResponse> {
+  return request('/api/liquidity/claim-fees', {
+    fallback: 'Failed to prepare the fee claim.',
+    init: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) },
+  });
+}
+
+export function buildWithdrawTx(params: PositionActionParams & { bps: number; claimAndClose: boolean }): Promise<PositionTransactionsResponse> {
+  return request('/api/liquidity/withdraw', {
+    fallback: 'Failed to prepare the withdrawal.',
+    init: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) },
+  });
+}
 
 export function buildAddLiquidityTx(params: {
   poolAddress: string;

@@ -19,6 +19,7 @@ import { EmptyState, ErrorState } from '../components/ui/StateViews';
 import { WalletIcon } from '../components/ui/icons';
 import { BrandMark } from '../components/BrandMark';
 import { ComingSoonButton } from '../components/portfolio/ComingSoon';
+import { PositionActionButton } from '../components/portfolio/PositionActionButton';
 import { cn } from '../components/ui/cn';
 import { Onboarding } from '../components/Onboarding';
 
@@ -30,7 +31,7 @@ function greeting(now = new Date()) {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
 
-function InboxCard({ item, primary }: { item: InboxItem; primary: boolean }) {
+function InboxCard({ item, primary, owner, isDemo }: { item: InboxItem; primary: boolean; owner?: string; isDemo: boolean }) {
   const tone = TONE_COLOR[item.tone];
   return (
     <article
@@ -51,7 +52,7 @@ function InboxCard({ item, primary }: { item: InboxItem; primary: boolean }) {
             Rebalance
           </ComingSoonButton>
         ) : item.action === 'claim' ? (
-          <ComingSoonButton reason="Claiming fees from Binwise isn't built yet — you can claim in Meteora.">Claim fees</ComingSoonButton>
+          <PositionActionButton action="claim" view={item.view} owner={owner} isDemo={isDemo} />
         ) : (
           <Link to="/positions" className={buttonClasses({ variant: 'outline' })}>
             View
@@ -232,7 +233,7 @@ export function CopilotPage() {
               ) : (
                 <div className="space-y-2">
                   {inbox.map((item, i) => (
-                    <InboxCard key={item.id} item={item} primary={i === 0 && item.tone === 'urgent'} />
+                    <InboxCard key={`${portfolio.owner}:${item.id}`} item={item} primary={i === 0 && item.tone === 'urgent'} owner={portfolio.owner} isDemo={portfolio.source === 'demo'} />
                   ))}
                 </div>
               )}

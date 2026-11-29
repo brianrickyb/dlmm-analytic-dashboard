@@ -30,6 +30,7 @@ export interface OnChainPosition {
   upperPrice: number;
   liquidity: { xAmount: number; yAmount: number; valueInQuote: number };
   fees: { xAmount: number; yAmount: number; valueInQuote: number };
+  unclaimedFees: { xAmount: number; yAmount: number; valueInQuote: number };
 }
 
 export type FetchPositionsFn = (wallet: string) => Promise<OnChainPosition[]>;

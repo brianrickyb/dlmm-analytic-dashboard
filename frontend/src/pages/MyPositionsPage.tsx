@@ -22,6 +22,7 @@ import { Address } from '../components/web3/Address';
 import { HealthRing, TIER_LABEL } from '../components/portfolio/HealthRing';
 import { PriceRangeBar } from '../components/portfolio/PriceRangeBar';
 import { ComingSoonButton } from '../components/portfolio/ComingSoon';
+import { PositionActionButton } from '../components/portfolio/PositionActionButton';
 import { cn } from '../components/ui/cn';
 
 type PnlState =
@@ -54,7 +55,7 @@ export function MyPositionsPage() {
         <EmptyState
           icon={<WalletIcon size={20} />}
           title="Connect a wallet to see your positions"
-          description={`${BRAND.name} only reads your public address — nothing is signed until you add liquidity.`}
+          description={`${BRAND.name} only reads your public address — transactions require your approval in your wallet.`}
           action={
             <>
               <Button variant="primary" onClick={walletModal.open}>
@@ -73,7 +74,7 @@ export function MyPositionsPage() {
   const views = portfolio.views;
   const inRange = views.filter((v) => rangeHealth(v.position).inRange).length;
   const allSameQuote = views.length > 0 && views.every((v) => v.quoteSymbol && v.quoteSymbol === views[0].quoteSymbol);
-  const unclaimed = views.reduce((s, v) => s + v.position.fees.valueInQuote, 0);
+  const unclaimed = views.reduce((s, v) => s + v.position.unclaimedFees.valueInQuote, 0);
 
   return (
     <div className="page-enter space-y-6">
@@ -113,7 +114,7 @@ export function MyPositionsPage() {
           </div>
           <ul className="space-y-3">
             {views.map((view) => (
-              <PositionCard key={view.position.positionAddress} view={view} isDemo={portfolio.source === 'demo'} />
+              <PositionCard key={`${portfolio.owner}:${view.position.positionAddress}`} view={view} isDemo={portfolio.source === 'demo'} owner={portfolio.owner} />
             ))}
           </ul>
         </>
@@ -122,7 +123,7 @@ export function MyPositionsPage() {
   );
 }
 
-function PositionCard({ view, isDemo }: { view: PositionView; isDemo: boolean }) {
+function PositionCard({ view, isDemo, owner }: { view: PositionView; isDemo: boolean; owner?: string }) {
   const { position } = view;
   const [pnl, setPnl] = useState<PnlState>({ status: 'idle' });
   const health = rangeHealth(position);
@@ -179,7 +180,7 @@ function PositionCard({ view, isDemo }: { view: PositionView; isDemo: boolean })
 
         <div className="mt-5 grid grid-cols-2 gap-4 border-y border-line py-4 sm:grid-cols-4">
           <StatRow label="Liquidity value" value={`${formatTokenAmount(position.liquidity.valueInQuote)} ${unit}`} />
-          <StatRow label="Unclaimed fees" value={`${formatTokenAmount(position.fees.valueInQuote)} ${unit}`} accent="var(--green)" />
+          <StatRow label="Unclaimed fees" value={`${formatTokenAmount(position.unclaimedFees.valueInQuote)} ${unit}`} accent="var(--green)" />
           <StatRow label="Token X" value={isDemo ? '—' : formatTokenAmount(position.liquidity.xAmount)} />
           <StatRow label="Token Y" value={isDemo ? '—' : formatTokenAmount(position.liquidity.yAmount)} />
         </div>
@@ -210,16 +211,14 @@ function PositionCard({ view, isDemo }: { view: PositionView; isDemo: boolean })
           <ComingSoonButton variant={health.inRange ? 'outline' : 'primary'} reason="One-step rebalance (withdraw, swap, re-deposit) isn't built yet.">
             Rebalance
           </ComingSoonButton>
-          <ComingSoonButton reason="Claiming fees from Binwise isn't built yet — you can claim in Meteora.">Claim fees</ComingSoonButton>
+          <PositionActionButton action="claim" view={view} owner={owner} isDemo={isDemo} />
           {!isDemo && (pnl.status === 'idle' || pnl.status === 'loading') ? (
             <Button variant="outline" loading={pnl.status === 'loading'} onClick={handleShowPnl}>
               {pnl.status === 'loading' ? 'Resolving entry price…' : 'Show P&L'}
             </Button>
           ) : null}
           <span className="ml-auto flex gap-2">
-            <ComingSoonButton variant="ghost" reason="Withdrawing from Binwise isn't built yet — you can withdraw in Meteora.">
-              Withdraw
-            </ComingSoonButton>
+            <PositionActionButton action="withdraw" view={view} owner={owner} isDemo={isDemo} />
             <ComingSoonButton variant="ghost" reason="Hedging with perpetual futures isn't built yet.">
               Hedge
             </ComingSoonButton>
