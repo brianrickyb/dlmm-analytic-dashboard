@@ -18,8 +18,8 @@ import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../components/ui/StateViews';
 import { WalletIcon } from '../components/ui/icons';
 import { BrandMark } from '../components/BrandMark';
-import { ComingSoonButton } from '../components/portfolio/ComingSoon';
 import { PositionActionButton } from '../components/portfolio/PositionActionButton';
+import { RebalanceButton } from '../components/portfolio/RebalanceButton';
 import { cn } from '../components/ui/cn';
 import { Onboarding } from '../components/Onboarding';
 
@@ -48,9 +48,7 @@ function InboxCard({ item, primary, owner, isDemo }: { item: InboxItem; primary:
       </div>
       <div className="col-span-2 flex justify-end sm:col-span-1">
         {item.action === 'rebalance' ? (
-          <ComingSoonButton variant={primary ? 'primary' : 'outline'} reason="One-step rebalance (withdraw, swap, re-deposit) isn't built yet.">
-            Rebalance
-          </ComingSoonButton>
+          <RebalanceButton view={item.view} owner={owner} isDemo={isDemo} variant={primary ? 'primary' : 'outline'} />
         ) : item.action === 'claim' ? (
           <PositionActionButton action="claim" view={item.view} owner={owner} isDemo={isDemo} />
         ) : (

@@ -23,6 +23,7 @@ import { HealthRing, TIER_LABEL } from '../components/portfolio/HealthRing';
 import { PriceRangeBar } from '../components/portfolio/PriceRangeBar';
 import { ComingSoonButton } from '../components/portfolio/ComingSoon';
 import { PositionActionButton } from '../components/portfolio/PositionActionButton';
+import { RebalanceButton } from '../components/portfolio/RebalanceButton';
 import { cn } from '../components/ui/cn';
 
 type PnlState =
@@ -208,9 +209,7 @@ function PositionCard({ view, isDemo, owner }: { view: PositionView; isDemo: boo
         ) : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <ComingSoonButton variant={health.inRange ? 'outline' : 'primary'} reason="One-step rebalance (withdraw, swap, re-deposit) isn't built yet.">
-            Rebalance
-          </ComingSoonButton>
+          <RebalanceButton view={view} owner={owner} isDemo={isDemo} variant={health.inRange ? 'outline' : 'primary'} />
           <PositionActionButton action="claim" view={view} owner={owner} isDemo={isDemo} />
           {!isDemo && (pnl.status === 'idle' || pnl.status === 'loading') ? (
             <Button variant="outline" loading={pnl.status === 'loading'} onClick={handleShowPnl}>
