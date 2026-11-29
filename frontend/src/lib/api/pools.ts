@@ -30,3 +30,18 @@ export async function fetchPoolNews(poolAddress: string, signal?: AbortSignal): 
   });
   return body.tokens;
 }
+
+export interface PoolPricePoint {
+  date: string;
+  close: number;
+}
+
+/** Daily closes (token X priced in token Y) — independent of our TVL snapshots. */
+export async function fetchPoolPrices(poolAddress: string, days = 90, signal?: AbortSignal): Promise<PoolPricePoint[]> {
+  const body = await request<{ prices: PoolPricePoint[] }>(`/api/pools/${encodeURIComponent(poolAddress)}/prices`, {
+    query: { days },
+    fallback: 'Failed to load price history.',
+    signal,
+  });
+  return body.prices;
+}

@@ -10,6 +10,7 @@ import { Wordmark } from './BrandMark';
 import { BRAND } from '../lib/brand';
 import { Badge } from './ui/Badge';
 import { useFocusTrap } from './ui/useFocusTrap';
+import { DemoBanner } from './portfolio/DemoBanner';
 import { MD_UP, useMediaQuery } from '../lib/useMediaQuery';
 
 const icon = (path: ReactNode) => (
@@ -335,6 +336,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </>
       )}
 
+      <DemoBanner />
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-[var(--gutter)] py-6 focus:outline-none sm:py-8" inert={drawerOpen}>
         {children}
       </main>

@@ -27,7 +27,7 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
       {!compact ? (
         <span className="min-w-0">
           <span className="block text-[19px] font-bold leading-tight tracking-[-0.04em] text-fg">{BRAND.name}</span>
-          <span className="mt-0.5 block truncate text-xs text-muted">{BRAND.tagline}</span>
+          <span className="mt-0.5 block text-xs leading-snug text-muted">{BRAND.tagline}</span>
         </span>
       ) : (
         <span className="text-[15px] font-bold tracking-[-0.03em] text-fg">{BRAND.name}</span>

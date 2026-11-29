@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { HistoryChart } from '../components/HistoryChart';
 import { IlCalculator } from '../components/IlCalculator';
+import { RangePlanner } from '../components/RangePlanner';
 import { Tooltip } from '../components/Tooltip';
 import { AddLiquidityForm } from '../components/AddLiquidityForm';
 import { RelatedNews } from '../components/RelatedNews';
@@ -31,7 +32,7 @@ const CHARTS: Record<ChartKey, { label: string; color: string; formatter?: (v: n
 
 function BackLink() {
   return (
-    <Link to="/" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-accent">
+    <Link to="/pools" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-accent">
       <svg width={12} height={12} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true">
         <path d="M15 18l-6-6 6-6" />
       </svg>
@@ -79,7 +80,7 @@ export function PoolDetailPage() {
               title="Pool not found"
               description={`This pool isn't in ${BRAND.name}'s tracked set — it may be outside the top 50 by TVL, or the address is wrong.`}
               action={
-                <Link to="/" className={buttonClasses({ variant: 'primary' })}>
+                <Link to="/pools" className={buttonClasses({ variant: 'primary' })}>
                   Browse pools
                 </Link>
               }
@@ -140,6 +141,8 @@ export function PoolDetailPage() {
         <StatTile label="Fees 24h" value={formatUsd(stats.fees24hUsd)} />
         <StatTile label={<Tooltip termKey="feeApr">Fee APR (est.)</Tooltip>} value={formatPercent(stats.feeApr24h)} accent="var(--green)" hint="annualized from 24h" />
       </div>
+
+      <RangePlanner pool={pool} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">

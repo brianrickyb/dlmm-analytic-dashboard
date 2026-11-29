@@ -1,8 +1,10 @@
-# Meridian
+# Binwise
 
-One dark terminal for on-chain liquidity, crypto momentum, and macro/FX signals — a Solana DeFi
-analytics dashboard (Meteora DLMM pools) plus news sentiment, a perp screener, and a multi-market
-gold & forex signal page. Three services run concurrently from the repo root:
+**Smarter ranges for Solana LPs.** A decision-first copilot for Meteora DLMM liquidity providers:
+an action inbox that says which positions need attention and why, a per-position Range Health
+score, and a volatility-aware Range Planner built on real daily prices. Experimental market
+research tools (gold & forex signals, a perp screener, news sentiment) live in a separate Labs
+section. Three services run concurrently from the repo root:
 
 ```
 npm install          # once at the root (concurrently) and in backend/ + frontend/
@@ -17,13 +19,16 @@ policy has blocked this file"*, so the service can't run natively there. Linux c
 subject to that policy. On macOS/Linux, or Windows without Smart App Control, `npm run dev:native`
 works too. The first container start downloads FinBERT into a named volume; later starts reuse it.
 
-| Pools (dark) | Pools (light) |
+| Copilot (dark) | Copilot (light) |
 |---|---|
-| ![Pools list, dark theme](docs/screenshots/pools-dark.png) | ![Pools list, light theme](docs/screenshots/pools-light.png) |
-| **Gold & FX signal** | **Screener** |
-| ![XAU/USD market signal](docs/screenshots/markets-xau.png) | ![Screener](docs/screenshots/screener.png) |
+| ![Copilot action inbox, dark theme](docs/screenshots/copilot-dark.png) | ![Copilot action inbox, light theme](docs/screenshots/copilot-light.png) |
+| **Range Planner** | **Positions** |
+| ![Range Planner on real daily prices](docs/screenshots/range-planner.png) | ![Positions with range health](docs/screenshots/positions.png) |
 
-<p align="center"><img src="docs/screenshots/pools-mobile.png" alt="Pools list on mobile" width="260" /></p>
+<p align="center"><img src="docs/screenshots/copilot-mobile.png" alt="Copilot on mobile" width="260" /></p>
+
+Copilot and Positions screenshots use the built-in **demo mode** (clearly labelled sample data);
+pool data and the Range Planner are live.
 
 ## Features
 

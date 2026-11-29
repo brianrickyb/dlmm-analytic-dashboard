@@ -1,12 +1,13 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from './cn';
 
-export type ButtonVariant = 'primary' | 'outline' | 'danger';
+export type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-accent-fg hover:brightness-110 active:brightness-95 shadow-[0_4px_14px_-6px_var(--green-glow)]',
+  primary: 'bg-accent text-accent-fg hover:brightness-110 active:brightness-95 shadow-[0_5px_16px_-6px_var(--accent-glow)]',
   outline: 'border border-line2 bg-transparent text-fg hover:border-accent hover:text-accent',
+  ghost: 'bg-transparent text-muted hover:bg-card2 hover:text-fg',
   danger: 'bg-danger-subtle text-danger hover:bg-danger hover:text-white',
 };
 

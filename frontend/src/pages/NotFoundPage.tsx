@@ -18,7 +18,7 @@ export function NotFoundPage() {
         }
         action={
           <>
-            <Link to="/" className={buttonClasses({ variant: 'primary' })}>
+            <Link to="/pools" className={buttonClasses({ variant: 'primary' })}>
               Browse pools
             </Link>
             <Link to="/faq" className={buttonClasses({ variant: 'outline' })}>
