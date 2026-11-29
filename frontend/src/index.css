@@ -1,41 +1,50 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 /*
- * Meridian design tokens — "refined terminal".
+ * Binwise design tokens (from the Figma Make design, mapped onto the app's existing token names).
  *
- * The raw palette lives in plain custom properties (--bg, --card, --green …) so it can be
- * swapped per theme via [data-theme]. `@theme inline` then exposes them as Tailwind
- * utilities (bg-card, text-muted, border-line, hover:border-accent …) that resolve to the
- * *current* theme's values at runtime rather than being frozen at build time.
+ * The raw palette lives in plain custom properties so it can be swapped per theme via
+ * [data-theme]. `@theme inline` exposes them as Tailwind utilities (bg-card, text-muted,
+ * border-line, bg-accent …) that resolve to the *current* theme at runtime.
+ *
+ * Two greens on purpose: --accent (mint) marks *actions and emphasis*; --green marks *positive
+ * values* (+P&L, in range). Keeping them separate lets "Rebalance" stand out without every
+ * positive number looking like a button.
  */
 @theme inline {
-  --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, monospace;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-card: var(--card);
   --color-card2: var(--card2);
+  --color-card3: var(--card3);
   --color-line: var(--border);
   --color-line2: var(--border2);
-  --color-accent: var(--green);
-  --color-accent-fg: var(--green-fg);
-  --color-accent-subtle: var(--green-subtle);
-  --color-accent-glow: var(--green-glow);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-ink);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-glow: var(--accent-glow);
+  --color-positive: var(--green);
+  --color-positive-subtle: var(--green-subtle);
   --color-fg: var(--text);
   --color-muted: var(--muted);
+  --color-faint: var(--faint);
   --color-dim: var(--dim);
   --color-danger: var(--red);
   --color-danger-subtle: var(--red-muted);
   --color-warn: var(--amber);
   --color-warn-subtle: var(--amber-muted);
+  --color-info: var(--series-blue);
+  --color-info-subtle: var(--blue-muted);
   --color-series-blue: var(--series-blue);
   --color-series-violet: var(--series-violet);
   --color-overlay: var(--overlay);
 
-  /* Type scale — nothing below 11px. */
-  --text-2xs: 11px;
+  /* Type scale — the design's floor is 12px for anything a person needs to read. */
+  --text-2xs: 12px;
   --text-2xs--line-height: 1.4;
   --text-xs: 12px;
   --text-xs--line-height: 1.45;
@@ -47,14 +56,14 @@
   --text-lg--line-height: 1.5;
   --text-xl: 20px;
   --text-xl--line-height: 1.35;
-  --text-2xl: 28px;
+  --text-2xl: 26px;
   --text-2xl--line-height: 1.2;
-  --text-3xl: 36px;
+  --text-3xl: 34px;
   --text-3xl--line-height: 1.1;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
 
   --shadow-card: var(--shadow-card-v);
   --shadow-pop: var(--shadow-pop-v);
@@ -64,71 +73,82 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #070c0a;
-  --surface: #0b120e;
-  --card: #101814;
-  --card2: #15201a;
-  --border: #1b2c21;
-  --border2: #24392c;
+  --bg: #0b0f14;
+  --surface: #0e131a;
+  --card: #111821;
+  --card2: #151e28;
+  --card3: #1a2531;
+  --border: #202b37;
+  --border2: #3c4d5f;
 
-  --green: #00d47e;
-  --green-glow: rgba(0, 212, 126, 0.18);
-  --green-subtle: rgba(0, 212, 126, 0.08);
-  --green-gradient-end: #00845c;
-  --green-fg: #02130b;
+  --accent: #8df0c4;
+  --accent-ink: #06251a;
+  --accent-subtle: rgba(141, 240, 196, 0.09);
+  --accent-glow: rgba(141, 240, 196, 0.22);
 
-  --text: #e4efe7;
-  --muted: #7e9c87;
-  --dim: #3a5242;
+  --green: #53d99b;
+  --green-subtle: #102b23;
+  --green-glow: rgba(83, 217, 155, 0.2);
 
-  --red: #ff5c76;
-  --red-muted: rgba(255, 92, 118, 0.1);
-  --amber: #f5a623;
-  --amber-muted: rgba(245, 166, 35, 0.1);
+  --text: #edf2f7;
+  --muted: #a2adba;
+  --faint: #8d9aaa;
+  --dim: #3c4d5f;
 
-  --series-blue: #3b9eff;
-  --series-violet: #9085e9;
+  --red: #ff6e74;
+  --red-muted: #32191d;
+  --amber: #f1b85b;
+  --amber-muted: #302515;
 
-  --overlay: rgba(0, 0, 0, 0.55);
-  --shadow-card-v: 0 1px 0 rgba(255, 255, 255, 0.02) inset, 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-pop-v: 0 12px 32px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px var(--border2);
+  --series-blue: #6fa8ff;
+  --blue-muted: #17263d;
+  --series-violet: #a99bff;
+
+  --overlay: rgba(2, 6, 9, 0.72);
+  --shadow-card-v: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-pop-v: 0 30px 90px -20px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border2);
 }
 
 [data-theme='light'] {
   color-scheme: light;
 
-  --bg: #f4f7f5;
-  --surface: #ffffff;
+  --bg: #f4f6f5;
+  --surface: #fcfdfc;
   --card: #ffffff;
-  --card2: #eef3f0;
-  --border: #dde6e0;
-  --border2: #c9d6ce;
+  --card2: #f5f7f6;
+  --card3: #edf1ef;
+  --border: #d6dfda;
+  --border2: #b8c6be;
 
-  /* Darker green on light surfaces so accent text stays >= 4.5:1. */
-  --green: #007846;
-  --green-glow: rgba(0, 120, 70, 0.18);
-  --green-subtle: rgba(0, 120, 70, 0.08);
-  --green-gradient-end: #00603a;
-  --green-fg: #ffffff;
+  --accent: #0b6b4a;
+  --accent-ink: #ffffff;
+  --accent-subtle: rgba(11, 107, 74, 0.08);
+  --accent-glow: rgba(11, 107, 74, 0.18);
 
-  --text: #0e1a13;
-  --muted: #52695b;
-  --dim: #a9bcb0;
+  --green: #116c4b;
+  --green-subtle: #e3f3ec;
+  --green-glow: rgba(17, 108, 75, 0.18);
 
-  --red: #c8243f;
-  --red-muted: rgba(200, 36, 63, 0.08);
-  --amber: #a05f00;
-  --amber-muted: rgba(160, 95, 0, 0.1);
+  --text: #15201c;
+  --muted: #526159;
+  --faint: #5f6d65;
+  --dim: #b8c6be;
 
-  --series-blue: #1f6fd1;
+  --red: #b5343f;
+  --red-muted: #fbe7e8;
+  --amber: #86530b;
+  --amber-muted: #fff0d5;
+
+  --series-blue: #2868bd;
+  --blue-muted: #e4effd;
   --series-violet: #6a5acd;
 
-  --overlay: rgba(14, 26, 19, 0.35);
-  --shadow-card-v: 0 1px 2px rgba(14, 26, 19, 0.05), 0 1px 3px rgba(14, 26, 19, 0.04);
-  --shadow-pop-v: 0 12px 32px -8px rgba(14, 26, 19, 0.18), 0 0 0 1px var(--border2);
+  --overlay: rgba(21, 32, 28, 0.4);
+  --shadow-card-v: 0 1px 2px rgba(21, 32, 28, 0.05);
+  --shadow-pop-v: 0 24px 60px -20px rgba(21, 32, 28, 0.25), 0 0 0 1px var(--border2);
 }
 
-::selection { background: var(--green-glow); }
+::selection { background: var(--accent-glow); }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -137,7 +157,7 @@
 
 /* One focus treatment everywhere: keyboard users get a clear accent ring, mouse users don't. */
 :focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
 }

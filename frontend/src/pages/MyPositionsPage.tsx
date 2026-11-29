@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { useWallet } from '@solana/wallet-adapter-react';
 import { Link } from 'react-router-dom';
-import { fetchPositions, fetchPositionCostBasis } from '../lib/api/positions';
-import { usePositionsRefresh } from '../lib/positionsRefresh';
+import { fetchPositionCostBasis } from '../lib/api/positions';
 import { computePositionPnl } from '../lib/positionPnl';
 import { formatPercent, formatPrice, formatTokenAmount } from '../lib/format';
-import { useAsync } from '../lib/useAsync';
+import { usePortfolio } from '../lib/usePortfolio';
+import { rangeHealth, type PositionView } from '../lib/copilot';
+import { useDemo } from '../lib/demo';
 import { useWalletModal } from '../lib/wallet/WalletModalContext';
 import { WALLET_CLUSTER, clusterLabel } from '../lib/solana/cluster';
-import type { Position, PositionCostBasis } from '../types/liquidity';
+import { BRAND } from '../lib/brand';
+import type { PositionCostBasis } from '../types/liquidity';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -16,9 +17,12 @@ import { Button, buttonClasses } from '../components/ui/Button';
 import { StatRow, StatTile } from '../components/ui/Stat';
 import { Skeleton } from '../components/ui/Skeleton';
 import { EmptyState, ErrorState } from '../components/ui/StateViews';
-import { Address } from '../components/web3/Address';
-import { cn } from '../components/ui/cn';
 import { WalletIcon } from '../components/ui/icons';
+import { Address } from '../components/web3/Address';
+import { HealthRing, TIER_LABEL } from '../components/portfolio/HealthRing';
+import { PriceRangeBar } from '../components/portfolio/PriceRangeBar';
+import { ComingSoonButton } from '../components/portfolio/ComingSoon';
+import { cn } from '../components/ui/cn';
 
 type PnlState =
   | { status: 'idle' }
@@ -29,90 +33,87 @@ type PnlState =
 
 const NETWORK = clusterLabel(WALLET_CLUSTER);
 
-function inRange(p: Position) {
-  return p.activeBinId >= p.lowerBinId && p.activeBinId <= p.upperBinId;
-}
-
-const walletIcon = <WalletIcon size={20} />;
-
 export function MyPositionsPage() {
-  const { connected, publicKey } = useWallet();
-  const { version } = usePositionsRefresh();
+  const portfolio = usePortfolio();
+  const demo = useDemo();
   const walletModal = useWalletModal();
-  const owner = publicKey?.toBase58();
-
-  const positions = useAsync((signal) => (owner ? fetchPositions(owner, signal) : Promise.resolve([] as Position[])), [owner, version], {
-    fallbackError: 'Failed to load positions.',
-  });
 
   const header = (
     <PageHeader
-      title="My positions"
-      description={`Your Meteora DLMM positions on Solana ${NETWORK}, read directly from the chain. Values are in each pool's quote token.`}
-      actions={connected && owner ? <Address address={owner} label="Wallet" /> : null}
+      eyebrow="Portfolio"
+      title="Your positions"
+      description="Range health combines where the price sits in your range with how close it is to an edge."
+      actions={portfolio.owner ? <Address address={portfolio.owner} label="Wallet" /> : null}
     />
   );
 
-  if (!connected || !owner) {
+  if (portfolio.source === 'none') {
     return (
       <div className="page-enter space-y-6">
         {header}
         <EmptyState
-          icon={walletIcon}
+          icon={<WalletIcon size={20} />}
           title="Connect a wallet to see your positions"
-          description="Meridian only reads your public address — nothing is signed until you add liquidity."
+          description={`${BRAND.name} only reads your public address — nothing is signed until you add liquidity.`}
           action={
-            <Button variant="primary" onClick={walletModal.open}>
-              Connect wallet
-            </Button>
+            <>
+              <Button variant="primary" onClick={walletModal.open}>
+                Connect wallet
+              </Button>
+              <Button variant="outline" onClick={demo.enable}>
+                Try with demo data
+              </Button>
+            </>
           }
         />
       </div>
     );
   }
 
-  const list = positions.data ?? [];
-  const inRangeCount = list.filter(inRange).length;
+  const views = portfolio.views;
+  const inRange = views.filter((v) => rangeHealth(v.position).inRange).length;
+  const allSameQuote = views.length > 0 && views.every((v) => v.quoteSymbol && v.quoteSymbol === views[0].quoteSymbol);
+  const unclaimed = views.reduce((s, v) => s + v.position.fees.valueInQuote, 0);
 
   return (
     <div className="page-enter space-y-6">
       {header}
 
-      {positions.status === 'loading' ? (
+      {portfolio.status === 'loading' ? (
         <div className="space-y-3" role="status" aria-label="Loading positions">
           {[0, 1].map((i) => (
-            <Skeleton key={i} className="h-44 w-full rounded-lg" />
+            <Skeleton key={i} className="h-52 w-full rounded-lg" />
           ))}
         </div>
-      ) : positions.status === 'error' ? (
-        <ErrorState title="Couldn't load your positions" message={positions.error} onRetry={positions.retry} />
-      ) : list.length === 0 ? (
+      ) : portfolio.status === 'error' ? (
+        <ErrorState title="Couldn't load your positions" message={portfolio.error} onRetry={portfolio.retry} />
+      ) : views.length === 0 ? (
         <EmptyState
-          icon={walletIcon}
+          icon={<WalletIcon size={20} />}
           title="No positions yet"
           description={`This wallet has no DLMM positions on ${NETWORK}. Open a pool and add liquidity to create one.`}
           action={
-            <Link to="/" className={buttonClasses({ variant: 'primary' })}>
+            <Link to="/pools" className={buttonClasses({ variant: 'primary' })}>
               Browse pools
             </Link>
           }
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <StatTile variant="hero" label="Open positions" value={String(list.length)} />
-            <StatTile label="In range" value={`${inRangeCount} / ${list.length}`} accent={inRangeCount === list.length ? 'var(--green)' : 'var(--amber)'} hint="earning fees now" />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatTile label="Open positions" value={String(views.length)} />
+            <StatTile label="In range" value={String(inRange)} accent={inRange === views.length ? 'var(--green)' : undefined} />
+            <StatTile label="Out of range" value={String(views.length - inRange)} accent={views.length - inRange > 0 ? 'var(--red)' : undefined} />
             <StatTile
-              className="col-span-2 sm:col-span-1"
-              label="Out of range"
-              value={String(list.length - inRangeCount)}
-              accent={list.length - inRangeCount > 0 ? 'var(--red)' : undefined}
-              hint="consider rebalancing"
+              variant="hero"
+              label="Unclaimed fees"
+              value={allSameQuote ? `${formatTokenAmount(unclaimed)} ${views[0].quoteSymbol}` : '—'}
+              hint={allSameQuote ? undefined : "positions are in different quote tokens — see each card"}
             />
           </div>
           <ul className="space-y-3">
-            {list.map((position) => (
-              <PositionCard key={position.positionAddress} position={position} />
+            {views.map((view) => (
+              <PositionCard key={view.position.positionAddress} view={view} isDemo={portfolio.source === 'demo'} />
             ))}
           </ul>
         </>
@@ -121,123 +122,108 @@ export function MyPositionsPage() {
   );
 }
 
-/** Visual bin range: the shaded band is the position, the marker is the active (trading) bin. */
-function BinRangeBar({ position }: { position: Position }) {
-  const { lowerBinId, upperBinId, activeBinId } = position;
-  const width = Math.max(1, upperBinId - lowerBinId);
-  // Pad the track so an out-of-range active bin still lands on-screen.
-  const pad = Math.max(width * 0.5, Math.abs(activeBinId - (activeBinId < lowerBinId ? lowerBinId : upperBinId)) * 1.2, 2);
-  const min = Math.min(lowerBinId, activeBinId) - pad;
-  const max = Math.max(upperBinId, activeBinId) + pad;
-  const pct = (v: number) => ((v - min) / (max - min)) * 100;
-  const ok = inRange(position);
-
-  return (
-    <div>
-      <div className="relative h-8" role="img" aria-label={`Range bins ${lowerBinId} to ${upperBinId}; active bin ${activeBinId} is ${ok ? 'inside' : 'outside'} the range`}>
-        <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-line" />
-        <div
-          className={cn('absolute top-1/2 h-2.5 -translate-y-1/2 rounded-sm', ok ? 'bg-accent/35 ring-1 ring-accent/60' : 'bg-muted/25 ring-1 ring-muted/40')}
-          style={{ left: `${pct(lowerBinId)}%`, width: `${pct(upperBinId) - pct(lowerBinId)}%` }}
-        />
-        <div className="absolute top-0 bottom-0 flex -translate-x-1/2 flex-col items-center" style={{ left: `${pct(activeBinId)}%` }}>
-          <span className={cn('h-full w-0.5 rounded-full', ok ? 'bg-accent' : 'bg-danger')} />
-        </div>
-      </div>
-      <div className="tabular mt-1 flex justify-between text-2xs text-muted">
-        <span>
-          {formatPrice(position.lowerPrice)} <span className="opacity-70">· bin {lowerBinId}</span>
-        </span>
-        <span className={ok ? 'text-accent' : 'text-danger'}>now {formatPrice(position.currentPrice)}</span>
-        <span>
-          {formatPrice(position.upperPrice)} <span className="opacity-70">· bin {upperBinId}</span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function PositionCard({ position }: { position: Position }) {
+function PositionCard({ view, isDemo }: { view: PositionView; isDemo: boolean }) {
+  const { position } = view;
   const [pnl, setPnl] = useState<PnlState>({ status: 'idle' });
-  const ok = inRange(position);
+  const health = rangeHealth(position);
+  const unit = view.quoteSymbol ?? 'quote';
 
   function handleShowPnl() {
     setPnl({ status: 'loading' });
     fetchPositionCostBasis(position.positionAddress, position.poolAddress)
-      .then((res) => {
-        if (res.available && res.costBasis) {
-          setPnl({ status: 'ready', costBasis: res.costBasis });
-        } else {
-          setPnl({ status: 'unavailable' });
-        }
-      })
-      .catch((err: unknown) => {
-        setPnl({ status: 'error', message: err instanceof Error ? err.message : 'Failed to load P&L.' });
-      });
+      .then((res) => setPnl(res.available && res.costBasis ? { status: 'ready', costBasis: res.costBasis } : { status: 'unavailable' }))
+      .catch((err: unknown) => setPnl({ status: 'error', message: err instanceof Error ? err.message : 'Failed to load P&L.' }));
   }
 
   const computedPnl = pnl.status === 'ready' ? computePositionPnl(position, pnl.costBasis) : null;
 
   return (
     <li>
-      <Card padding="lg" className={cn(!ok && 'border-danger/30')}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <Card padding="lg" className={cn(!health.inRange && 'border-danger/40 shadow-[inset_3px_0_0_var(--red)]')}>
+        <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-semibold text-fg">DLMM position</h2>
-              <Badge variant={ok ? 'good' : 'critical'} dot>
-                {ok ? 'In range' : 'Out of range'}
+              <h2 className="text-base font-semibold text-fg">{view.label}</h2>
+              <Badge variant={health.inRange ? 'good' : 'critical'} dot>
+                {health.inRange ? 'In range' : 'Out of range'}
               </Badge>
+              {isDemo ? <Badge variant="info">Sample</Badge> : null}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Address address={position.poolAddress} label="Pool" />
-              <Address address={position.positionAddress} label="Position" />
-            </div>
+            {isDemo ? (
+              <p className="text-xs text-muted">DLMM position · demo data</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <Address address={position.poolAddress} label="Pool" />
+                <Address address={position.positionAddress} label="Position" />
+              </div>
+            )}
           </div>
-          {!ok ? (
-            <p className="max-w-xs text-xs text-muted">
-              Price has left your range — this position isn&apos;t earning fees until it returns or you rebalance.
-            </p>
-          ) : null}
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-xs text-muted">Range health</p>
+              <p className="text-xs font-semibold text-fg">{TIER_LABEL[health.tier]}</p>
+            </div>
+            <HealthRing score={health.score} tier={health.tier} />
+          </div>
         </div>
 
-        <div className="mt-5">
-          <BinRangeBar position={position} />
+        <div className="mt-3">
+          <p className="flex justify-between text-xs text-muted">
+            <span>Your range</span>
+            <span className="tabular text-fg">
+              {formatPrice(position.lowerPrice)} – {formatPrice(position.upperPrice)}
+            </span>
+          </p>
+          <PriceRangeBar lower={position.lowerPrice} upper={position.upperPrice} current={position.currentPrice} />
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatRow label="Liquidity value" value={`${formatTokenAmount(position.liquidity.valueInQuote)} quote`} accent="var(--green)" />
-          <StatRow label="Unclaimed fees" value={`${formatTokenAmount(position.fees.valueInQuote)} quote`} accent="var(--green)" />
-          <StatRow label="Token X" value={formatTokenAmount(position.liquidity.xAmount)} />
-          <StatRow label="Token Y" value={formatTokenAmount(position.liquidity.yAmount)} />
+        <div className="mt-5 grid grid-cols-2 gap-4 border-y border-line py-4 sm:grid-cols-4">
+          <StatRow label="Liquidity value" value={`${formatTokenAmount(position.liquidity.valueInQuote)} ${unit}`} />
+          <StatRow label="Unclaimed fees" value={`${formatTokenAmount(position.fees.valueInQuote)} ${unit}`} accent="var(--green)" />
+          <StatRow label="Token X" value={isDemo ? '—' : formatTokenAmount(position.liquidity.xAmount)} />
+          <StatRow label="Token Y" value={isDemo ? '—' : formatTokenAmount(position.liquidity.yAmount)} />
         </div>
 
-        <div className="mt-5 border-t border-line pt-4">
-          {pnl.status === 'idle' || pnl.status === 'loading' ? (
-            <Button size="sm" variant="outline" loading={pnl.status === 'loading'} onClick={handleShowPnl}>
+        {computedPnl && pnl.status === 'ready' ? (
+          <div className="mt-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <StatRow label="Entry price" value={formatPrice(pnl.costBasis.entryPrice)} />
+              <StatRow label="Entry date" value={pnl.costBasis.entryDate} />
+              <StatRow label="Impermanent loss" value={formatPercent(computedPnl.impermanentLossPct)} accent="var(--red)" />
+              <StatRow
+                label="Net yield"
+                value={`${formatTokenAmount(computedPnl.netYieldQuote)} (${formatPercent(computedPnl.netYieldPct, { signed: true })})`}
+                accent={computedPnl.netYieldQuote >= 0 ? 'var(--green)' : 'var(--red)'}
+              />
+            </div>
+            <p className="mt-3 text-xs text-muted">Based on this position&apos;s initial deposit only — if liquidity was added again later, actual cost basis may differ.</p>
+          </div>
+        ) : pnl.status === 'unavailable' ? (
+          <p className="mt-4 text-xs text-muted">P&amp;L unavailable — the entry price couldn&apos;t be resolved from the deposit transaction.</p>
+        ) : pnl.status === 'error' ? (
+          <div className="mt-4">
+            <ErrorState title="Couldn't load P&L" message={pnl.message} onRetry={handleShowPnl} />
+          </div>
+        ) : null}
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <ComingSoonButton variant={health.inRange ? 'outline' : 'primary'} reason="One-step rebalance (withdraw, swap, re-deposit) isn't built yet.">
+            Rebalance
+          </ComingSoonButton>
+          <ComingSoonButton reason="Claiming fees from Binwise isn't built yet — you can claim in Meteora.">Claim fees</ComingSoonButton>
+          {!isDemo && (pnl.status === 'idle' || pnl.status === 'loading') ? (
+            <Button variant="outline" loading={pnl.status === 'loading'} onClick={handleShowPnl}>
               {pnl.status === 'loading' ? 'Resolving entry price…' : 'Show P&L'}
             </Button>
-          ) : pnl.status === 'unavailable' ? (
-            <p className="text-xs text-muted">P&amp;L unavailable — the entry price for this position couldn&apos;t be resolved from its deposit transaction.</p>
-          ) : pnl.status === 'error' ? (
-            <ErrorState title="Couldn't load P&L" message={pnl.message} onRetry={handleShowPnl} />
-          ) : computedPnl ? (
-            <>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <StatRow label="Entry price" value={formatPrice(pnl.costBasis.entryPrice)} />
-                <StatRow label="Entry date" value={pnl.costBasis.entryDate} />
-                <StatRow label="Impermanent loss" value={formatPercent(computedPnl.impermanentLossPct)} accent="var(--red)" />
-                <StatRow
-                  label="Net yield"
-                  value={`${formatTokenAmount(computedPnl.netYieldQuote)} (${formatPercent(computedPnl.netYieldPct, { signed: true })})`}
-                  accent={computedPnl.netYieldQuote >= 0 ? 'var(--green)' : 'var(--red)'}
-                />
-              </div>
-              <p className="mt-3 text-xs text-muted">
-                Based on this position&apos;s initial deposit only — if liquidity was added again later, actual cost basis may differ.
-              </p>
-            </>
           ) : null}
+          <span className="ml-auto flex gap-2">
+            <ComingSoonButton variant="ghost" reason="Withdrawing from Binwise isn't built yet — you can withdraw in Meteora.">
+              Withdraw
+            </ComingSoonButton>
+            <ComingSoonButton variant="ghost" reason="Hedging with perpetual futures isn't built yet.">
+              Hedge
+            </ComingSoonButton>
+          </span>
         </div>
       </Card>
     </li>

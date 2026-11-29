@@ -4,15 +4,18 @@ import { WalletContextProvider } from './lib/wallet/WalletContextProvider';
 import { PositionsRefreshProvider } from './lib/positionsRefresh';
 import { AuthProvider } from './lib/auth/AuthContext';
 import { ThemeProvider } from './lib/theme/ThemeContext';
+import { DemoProvider } from './lib/demo';
 import { ToastProvider } from './lib/toast/ToastContext';
 import { Toaster } from './components/ui/Toaster';
 import { Layout } from './components/Layout';
-import { PoolListPage } from './pages/PoolListPage';
+import { CopilotPage } from './pages/CopilotPage';
 import { Skeleton, SkeletonTiles } from './components/ui/Skeleton';
 
 // Route-level code splitting: wallet adapters + recharts are heavy, and bundling
 // every page eagerly produced a >500kB minified chunk. The home page stays eager
-// (first paint / LCP); everything else loads on navigation.
+// (first paint / LCP) — that's Copilot now; everything else loads on navigation.
+const PoolListPage = lazy(() => import('./pages/PoolListPage').then((m) => ({ default: m.PoolListPage })));
+const AlertsPage = lazy(() => import('./pages/AlertsPage').then((m) => ({ default: m.AlertsPage })));
 const PoolDetailPage = lazy(() => import('./pages/PoolDetailPage').then((m) => ({ default: m.PoolDetailPage })));
 const NewsPage = lazy(() => import('./pages/NewsPage').then((m) => ({ default: m.NewsPage })));
 const ScreenerPage = lazy(() => import('./pages/ScreenerPage').then((m) => ({ default: m.ScreenerPage })));
@@ -45,24 +48,28 @@ function App() {
         <WalletContextProvider>
           <PositionsRefreshProvider>
             <AuthProvider>
-              <Layout>
-                <Suspense fallback={<PageFallback />}>
-                  <Routes>
-                    <Route path="/" element={<PoolListPage />} />
-                    <Route path="/pools/:poolId" element={<PoolDetailPage />} />
-                    <Route path="/news" element={<NewsPage />} />
-                    <Route path="/screener" element={<ScreenerPage />} />
-                    <Route path="/faq" element={<FaqPage />} />
-                    <Route path="/signup" element={<SignupPage />} />
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/account" element={<AccountPage />} />
-                    <Route path="/positions" element={<MyPositionsPage />} />
-                    <Route path="/markets" element={<MarketSignalPage />} />
-                    <Route path="/markets/:symbol" element={<MarketSignalPage />} />
-                    <Route path="*" element={<NotFoundPage />} />
-                  </Routes>
-                </Suspense>
-              </Layout>
+              <DemoProvider>
+                <Layout>
+                  <Suspense fallback={<PageFallback />}>
+                    <Routes>
+                      <Route path="/" element={<CopilotPage />} />
+                      <Route path="/pools" element={<PoolListPage />} />
+                      <Route path="/alerts" element={<AlertsPage />} />
+                      <Route path="/pools/:poolId" element={<PoolDetailPage />} />
+                      <Route path="/news" element={<NewsPage />} />
+                      <Route path="/screener" element={<ScreenerPage />} />
+                      <Route path="/faq" element={<FaqPage />} />
+                      <Route path="/signup" element={<SignupPage />} />
+                      <Route path="/login" element={<LoginPage />} />
+                      <Route path="/account" element={<AccountPage />} />
+                      <Route path="/positions" element={<MyPositionsPage />} />
+                      <Route path="/markets" element={<MarketSignalPage />} />
+                      <Route path="/markets/:symbol" element={<MarketSignalPage />} />
+                      <Route path="*" element={<NotFoundPage />} />
+                    </Routes>
+                  </Suspense>
+                </Layout>
+              </DemoProvider>
             </AuthProvider>
           </PositionsRefreshProvider>
         </WalletContextProvider>

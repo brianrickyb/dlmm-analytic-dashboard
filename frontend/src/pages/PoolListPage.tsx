@@ -159,8 +159,8 @@ export function PoolListPage() {
             Live · Meteora DLMM
           </span>
         }
-        title="Liquidity pools"
-        description="The top 50 Meteora DLMM pools on Solana by TVL, live from Meteora's public API. Underlined headers explain each term — hover or focus them."
+        title="Find a pool that fits your range"
+        description="Compare fees with volatility, not APR alone. The top 50 Meteora DLMM pools on Solana by TVL, live from Meteora's public API."
       />
 
       {status === 'loading' ? (

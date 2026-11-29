@@ -4,23 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="color-scheme" content="dark light" />
     <!-- Apply the saved/system theme before first paint so there is no flash of the wrong theme.
-         Mirrors resolveInitialTheme() in src/lib/theme/ThemeContext.tsx. -->
+         Single source of truth for the initial theme; ThemeContext adopts what this sets. -->
     <script>
       (function () {
         var t;
-        try { t = localStorage.getItem('meridian-theme'); } catch (e) {}
+        try { t = localStorage.getItem('binwise-theme') || localStorage.getItem('meridian-theme'); } catch (e) {}
         if (t !== 'light' && t !== 'dark') {
           t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         }
         document.documentElement.setAttribute('data-theme', t);
       })();
     </script>
-    <style>html{background:#070c0a}html[data-theme='light']{background:#f4f7f5}</style>
+    <style>html{background:#0b0f14}html[data-theme='light']{background:#f4f6f5}</style>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Meridian — one dark terminal for Meteora DLMM pools on Solana, crypto news sentiment, a perp screener, and gold & forex market signals."
+      content="Binwise — a decision-first copilot for Meteora DLMM liquidity providers on Solana: pick a range, see fees vs. impermanent loss, and know when a position needs attention."
     />
     <!-- Security headers (X-Frame-Options, X-Content-Type-Options, Referrer-Policy …) are only honored
          as real HTTP response headers — browsers ignore or reject them in <meta> (X-Frame-Options in
@@ -29,7 +29,7 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <!-- Security: forbid robots from indexing this dashboard -->
     <meta name="robots" content="noindex, nofollow" />
-    <title>Meridian — Solana DeFi &amp; Market Analytics</title>
+    <title>Binwise — Smarter ranges for Solana LPs</title>
   </head>
   <body>
     <div id="root"></div>

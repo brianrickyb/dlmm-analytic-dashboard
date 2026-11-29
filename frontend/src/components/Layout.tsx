@@ -6,7 +6,11 @@ import { useTheme } from '../lib/theme/ThemeContext';
 import { WalletConnectButton } from './WalletConnectButton';
 import { NetworkBadge } from './web3/Network';
 import { cn } from './ui/cn';
+import { Wordmark } from './BrandMark';
+import { BRAND } from '../lib/brand';
+import { Badge } from './ui/Badge';
 import { useFocusTrap } from './ui/useFocusTrap';
+import { DemoBanner } from './portfolio/DemoBanner';
 import { MD_UP, useMediaQuery } from '../lib/useMediaQuery';
 
 const icon = (path: ReactNode) => (
@@ -23,35 +27,68 @@ interface NavLinkDef {
   match: string[];
 }
 
-const NAV_GROUPS: { label: string; links: NavLinkDef[] }[] = [
+interface NavGroup {
+  label: string;
+  links: NavLinkDef[];
+  /** Secondary, research-grade area — visibly marked so it never reads as the core product. */
+  experimental?: boolean;
+}
+
+const NAV_GROUPS: NavGroup[] = [
   {
-    label: 'Liquidity',
+    label: 'Workspace',
     links: [
       {
         to: '/',
+        label: 'Copilot',
+        match: [],
+        icon: icon(
+          <>
+            <path d="M3 11.5 12 4l9 7.5" />
+            <path d="M5.5 10v10h13V10M9 20v-6h6v6" />
+          </>,
+        ),
+      },
+      {
+        to: '/pools',
         label: 'Pools',
         match: ['/pools'],
         icon: icon(
           <>
-            <rect x="3" y="3" width="7" height="7" rx="1.5" />
-            <rect x="14" y="3" width="7" height="7" rx="1.5" />
-            <rect x="3" y="14" width="7" height="7" rx="1.5" />
-            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            <ellipse cx="12" cy="6" rx="8" ry="3" />
+            <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" />
+            <path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
           </>,
         ),
       },
       {
         to: '/positions',
-        label: 'My Positions',
+        label: 'Positions',
         match: [],
-        icon: icon(<path d="M3 17l6-6 4 4 8-8M14 7h7v7" />),
+        icon: icon(
+          <>
+            <path d="M4 5h16v14H4z" />
+            <path d="M8 15V9m4 6V7m4 8v-4" />
+          </>,
+        ),
+      },
+      {
+        to: '/alerts',
+        label: 'Alerts',
+        match: [],
+        icon: icon(
+          <>
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+            <path d="M10 21h4" />
+          </>,
+        ),
       },
     ],
   },
   {
-    label: 'Markets',
+    label: 'Labs',
+    experimental: true,
     links: [
-      { to: '/screener', label: 'Screener', match: [], icon: icon(<path d="M18 20V10M12 20V4M6 20v-6" />) },
       {
         to: '/markets/xau',
         label: 'Forex & Gold',
@@ -64,6 +101,7 @@ const NAV_GROUPS: { label: string; links: NavLinkDef[] }[] = [
           </>,
         ),
       },
+      { to: '/screener', label: 'Screener', match: [], icon: icon(<path d="M18 20V10M12 20V4M6 20v-6" />) },
       {
         to: '/news',
         label: 'News',
@@ -121,34 +159,12 @@ function SidebarLink({
       title={truncate && typeof label === 'string' ? label : undefined}
       className={cn(
         'group relative flex min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors',
-        active ? 'bg-accent-subtle font-semibold text-accent' : 'text-muted hover:bg-card2 hover:text-fg',
+        active ? 'bg-card2 font-semibold text-fg shadow-[inset_2px_0_0_var(--accent)]' : 'font-medium text-muted hover:bg-card2 hover:text-fg',
       )}
     >
-      {active ? <span className="absolute -left-3 top-1/2 h-5 w-0.75 -translate-y-1/2 rounded-r bg-accent" aria-hidden="true" /> : null}
       {linkIcon ? <span className={cn('shrink-0 transition-colors', active ? 'text-accent' : 'text-muted group-hover:text-fg')}>{linkIcon}</span> : null}
       <span className={cn('min-w-0 flex-1', truncate && 'truncate')}>{label}</span>
     </Link>
-  );
-}
-
-function Wordmark() {
-  return (
-    <>
-      <span
-        className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md shadow-[0_0_0_1px_var(--green-glow),0_6px_18px_-6px_var(--green-glow)]"
-        style={{ background: 'linear-gradient(135deg, var(--green) 0%, var(--green-gradient-end) 100%)' }}
-        aria-hidden="true"
-      >
-        {/* Stylised "M" monogram. */}
-        <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="var(--green-fg)" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 18V7l8 8 8-8v11" />
-        </svg>
-      </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-bold leading-tight tracking-tight text-fg">Meridian</span>
-        <span className="block text-2xs leading-tight text-muted">LP copilot · Solana</span>
-      </span>
-    </>
   );
 }
 
@@ -183,14 +199,17 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
 
   return (
     <div className="flex h-full flex-col px-3 py-4">
-      <Link to="/" onClick={onNavigate} className="mb-5 flex items-center gap-2.5 rounded-md px-1.5 py-1" aria-label="Meridian home">
+      <Link to="/" onClick={onNavigate} className="mb-5 flex items-center gap-2.5 rounded-md px-1.5 py-1" aria-label={`${BRAND.name} home`}>
         <Wordmark />
       </Link>
 
       <nav aria-label="Main" className="flex flex-1 flex-col gap-5 overflow-y-auto">
         {NAV_GROUPS.map((group) => (
           <div key={group.label}>
-            <p className="mb-1.5 px-2.5 text-2xs font-semibold uppercase tracking-[0.12em] text-muted">{group.label}</p>
+            <div className="mb-1.5 flex items-center gap-2 px-2.5">
+              <p className="text-2xs font-bold uppercase tracking-[0.13em] text-faint">{group.label}</p>
+              {group.experimental ? <Badge variant="warning">Experimental</Badge> : null}
+            </div>
             <ul className="flex flex-col gap-0.5">
               {group.links.map((link) => (
                 <li key={link.to}>
@@ -278,7 +297,7 @@ export function Layout({ children }: { children: ReactNode }) {
       ) : (
         <>
           <header className="sticky top-0 z-20 flex h-[var(--header-h)] items-center justify-between border-b border-line bg-surface/90 px-4 backdrop-blur" inert={drawerOpen}>
-            <Link to="/" className="flex items-center gap-2.5" aria-label="Meridian home">
+            <Link to="/" className="flex items-center gap-2.5" aria-label={`${BRAND.name} home`}>
               <Wordmark />
             </Link>
             <button
@@ -317,6 +336,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </>
       )}
 
+      <DemoBanner />
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-[var(--gutter)] py-6 focus:outline-none sm:py-8" inert={drawerOpen}>
         {children}
       </main>
