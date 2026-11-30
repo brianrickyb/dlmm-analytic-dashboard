@@ -5,6 +5,7 @@ import { createCryptoPanicService, type NewsMatch } from '../services/cryptopani
 interface MeteoraServiceLike {
   getPools(): Promise<PoolWithStats[]>;
   getPoolByAddress(address: string): Promise<PoolWithStats | null>;
+  searchPools(query: string): Promise<PoolWithStats[]>;
   getPoolHistory(address: string, days: number): Promise<PoolSnapshot[]>;
   getPoolPrices(address: string, days: number): Promise<PricePoint[]>;
 }
@@ -27,6 +28,25 @@ export function registerPoolsRoutes(app: FastifyInstance, deps: { meteoraService
       if (err instanceof MeteoraUnavailableError) {
         reply.code(503);
         return { error: 'Pool data is unavailable right now.' };
+      }
+      throw err;
+    }
+  });
+
+  // Long-tail lookup by symbol, name or address. Each miss is an upstream call, so it is rate limited.
+  app.get('/api/pools/search', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const { q } = request.query as { q?: unknown };
+    const query = typeof q === 'string' ? q.trim() : '';
+    if (query.length < 2 || query.length > 64 || [...query].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)) {
+      reply.code(400);
+      return { error: 'q must be 2-64 printable characters.' };
+    }
+    try {
+      return { pools: await meteoraService.searchPools(query) };
+    } catch (err) {
+      if (err instanceof MeteoraUnavailableError) {
+        reply.code(503);
+        return { error: 'Pool search is unavailable right now.' };
       }
       throw err;
     }

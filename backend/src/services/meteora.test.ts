@@ -78,16 +78,16 @@ describe('createMeteoraService — getPools field mapping', () => {
     expect(pools[0].poolAddress).toBe('GOOD');
   });
 
-  it('sorts by TVL descending and caps at 50', async () => {
-    const raw = Array.from({ length: 60 }, (_, i) => buildRawPool({ address: `ADDR${i}`, tvl: 1000 + i }));
+  it('sorts by TVL descending and caps at 100', async () => {
+    const raw = Array.from({ length: 120 }, (_, i) => buildRawPool({ address: `ADDR${i}`, tvl: 1000 + i }));
     const fetchImpl = fakeFetchPools(raw);
     const service = createMeteoraService({ fetchImpl, now: () => 1_700_000_000_000, supabaseAdmin: fakeSupabaseAdmin([]) });
 
     const pools = await service.getPools();
 
-    expect(pools).toHaveLength(50);
-    expect(pools[0].poolAddress).toBe('ADDR59'); // highest tvl (1000+59)
-    expect(pools[0].stats.tvlUsd).toBe(1059);
+    expect(pools).toHaveLength(100);
+    expect(pools[0].poolAddress).toBe('ADDR119'); // highest tvl (1000+119)
+    expect(pools[0].stats.tvlUsd).toBe(1119);
   });
 });
 
@@ -292,5 +292,51 @@ describe('createMeteoraService — resilience', () => {
     const service = createMeteoraService({ fetchImpl, now: () => Date.parse('2026-08-10T00:00:00Z'), supabaseAdmin: fakeSupabaseAdmin([]) });
     await Promise.all([service.getPoolHistory('ADDR1', 90), service.getPoolHistory('ADDR1', 90)]);
     expect(fetchImpl).toHaveBeenCalledTimes(2); // ohlcv + volume once, not twice each
+  });
+});
+
+describe('createMeteoraService — long-tail pools', () => {
+  const LONG = 'DQ9weJhfiU4iL5LUoeshDrm5KxDHCMiSbnnKJz7buMcf';
+  function routedFetch(single: { status: number; body?: unknown }, search: unknown[] = []) {
+    return vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes(`/pools/${LONG}`)) return { ok: single.status === 200, status: single.status, json: async () => single.body } as Response;
+      if (url.includes('query=')) return { ok: true, status: 200, json: async () => ({ data: search }) } as Response;
+      return { ok: true, status: 200, json: async () => ({ data: [buildRawPool({ address: 'CURATED' })] }) } as Response;
+    });
+  }
+  const make = (fetchImpl: ReturnType<typeof routedFetch>) => createMeteoraService({ fetchImpl, now: () => 1_700_000_000_000, supabaseAdmin: fakeSupabaseAdmin([]) });
+
+  it('serves curated pools without an extra upstream call', async () => {
+    const fetchImpl = routedFetch({ status: 404 });
+    expect((await make(fetchImpl).getPoolByAddress('CURATED'))?.poolAddress).toBe('CURATED');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+  it('looks up a valid address outside the list and caches it', async () => {
+    const fetchImpl = routedFetch({ status: 200, body: buildRawPool({ address: LONG }) });
+    const service = make(fetchImpl);
+    expect((await service.getPoolByAddress(LONG))?.poolAddress).toBe(LONG);
+    await service.getPoolByAddress(LONG);
+    expect(fetchImpl.mock.calls.filter(([url]) => String(url).includes(`/pools/${LONG}`))).toHaveLength(1);
+  });
+  it('never fetches an invalid address', async () => {
+    const fetchImpl = routedFetch({ status: 200 });
+    expect(await make(fetchImpl).getPoolByAddress('../pools?x=1')).toBeNull();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+  it('treats blacklisted or unknown pools as not found', async () => {
+    expect(await make(routedFetch({ status: 200, body: buildRawPool({ address: LONG, isBlacklisted: true }) })).getPoolByAddress(LONG)).toBeNull();
+    expect(await make(routedFetch({ status: 404 })).getPoolByAddress(LONG)).toBeNull();
+  });
+  it('surfaces an upstream outage instead of a false 404', async () => {
+    await expect(make(routedFetch({ status: 500 })).getPoolByAddress(LONG)).rejects.toBeInstanceOf(MeteoraUnavailableError);
+  });
+  it('searches with the blacklist and minimum TVL filter, dropping blacklisted rows', async () => {
+    const fetchImpl = routedFetch({ status: 404 }, [buildRawPool({ address: 'A' }), buildRawPool({ address: 'B', isBlacklisted: true })]);
+    const pools = await make(fetchImpl).searchPools('JUP');
+    expect(pools.map((p) => p.poolAddress)).toEqual(['A']);
+    const url = String(fetchImpl.mock.calls[0][0]);
+    expect(url).toContain('query=JUP');
+    expect(new URL(url).searchParams.get('filter_by')).toBe('is_blacklisted=false && tvl>=1000');
   });
 });
