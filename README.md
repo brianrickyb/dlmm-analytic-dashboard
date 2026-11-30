@@ -86,11 +86,22 @@ Copy each service's `.env.example` to `.env`.
 
 **ml-service/** — none required to serve; Kaggle creds needed for dataset refresh scripts.
 
-## Scheduled jobs (deploy checklist)
+## Deployment
+
+Binwise deploys on free tiers:
+
+- the web app and the API on Vercel, the API as a single serverless Fastify function;
+- the ML service on a Hugging Face Docker Space;
+- the database and auth on Supabase;
+- scheduled jobs on GitHub Actions.
+
+The step-by-step runbook, with every setting and env var, is in [docs/deploy.md](docs/deploy.md).
+
+## Scheduled jobs
 
 Before first deploy, apply `db/schema.sql` to the Supabase project — it creates both `pool_tvl_daily` and `position_cost_basis`. If `position_cost_basis` is missing in a fresh environment, the position P&L feature degrades gracefully (every cost-basis request just re-derives from chain and logs an error instead of crashing), but it's worth creating up front rather than relying on that fallback.
 
-Both jobs are idempotent one-off commands meant for external schedulers (Railway Cron, Render Cron) — never in-process timers:
+Each job is an idempotent one-off command, never an in-process timer. In production, GitHub Actions runs them: `snapshot-tvl.yml` daily, `refresh-xau-history.yml` weekly, and `keep-warm.yml` pings the ML Space every 12h.
 
 1. **Daily TVL snapshot** — `npm run snapshot:tvl` (in `backend/`). Without it, `pool_tvl_daily` stays empty and pool history charts show "not enough recorded history". Missed days are permanent gaps (Meteora has no historical TVL); the worker warns loudly when yesterday is missing.
 2. **XAU history refresh** — `uv run python -m training.refresh_backend_csv` (in `ml-service/`). Re-downloads the Kaggle dataset and regenerates the backend's static CSV so most gold rows stay *real spot* OHLCV instead of futures-tail rows.

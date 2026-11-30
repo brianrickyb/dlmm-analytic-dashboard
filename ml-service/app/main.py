@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 import os
+import secrets
 
 from fastapi import FastAPI, Depends, HTTPException, Security
 from fastapi.security import APIKeyHeader
@@ -19,7 +20,13 @@ async def verify_api_key(api_key: str | None = Security(_api_key_header)):
     but once a key is set, every call must include it. This prevents an
     accidentally-exposed ml-service port from being abused.
     """
-    if ML_SERVICE_API_KEY and api_key != ML_SERVICE_API_KEY:
+    if not ML_SERVICE_API_KEY:
+        # A public Hugging Face Space sets SPACE_ID. Without a key it would be open to anyone,
+        # so refuse instead of silently serving (fail closed).
+        if os.environ.get("SPACE_ID"):
+            raise HTTPException(status_code=503, detail="Service is not configured.")
+        return
+    if not api_key or not secrets.compare_digest(api_key, ML_SERVICE_API_KEY):
         raise HTTPException(status_code=401, detail="Invalid or missing API key.")
 
 

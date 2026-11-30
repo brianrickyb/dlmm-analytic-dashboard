@@ -1,0 +1,32 @@
+name: TVL snapshot
+
+# Daily pool TVL rows for pool history. Also keeps the free Supabase project from pausing.
+on:
+  schedule:
+    - cron: '15 1 * * *' # 01:15 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    # Set the repository variable SNAPSHOT_ENABLED=true once the Supabase secrets are in place.
+    if: vars.SNAPSHOT_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run snapshot:tvl
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
