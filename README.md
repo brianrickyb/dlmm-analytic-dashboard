@@ -1,5 +1,7 @@
 # Binwise
 
+**Live demo: [binwise-six.vercel.app](https://binwise-six.vercel.app)** (Solana transactions run on devnet)
+
 **Smarter ranges for Solana LPs.** A decision-first copilot for Meteora DLMM liquidity providers:
 an action inbox that says which positions need attention and why, a per-position Range Health
 score, and a volatility-aware Range Planner built on real daily prices. Experimental market
