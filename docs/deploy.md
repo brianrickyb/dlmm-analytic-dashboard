@@ -10,9 +10,10 @@ Binwise runs on free tiers:
 | Database and auth | Supabase Free | `db/schema.sql` (already applied) |
 | Scheduled jobs | GitHub Actions | `snapshot-tvl.yml`, `keep-warm.yml`, `refresh-xau-history.yml` |
 
-The project names matter. The web app's CSP and the API's CORS allowlist expect
-`https://binwise.vercel.app` and `https://binwise-api.vercel.app`. If Vercel gives you different URLs,
-update `connect-src` in `frontend/vercel.json` and `CORS_ALLOWED_ORIGINS` on the API to match.
+**Live:** web app at <https://binwise-six.vercel.app> and API at <https://binwise-api.vercel.app> (deployed 2026-11-30).
+`binwise.vercel.app` belongs to someone else, so the web app got `binwise-six`. The web app's CSP (`connect-src` in
+`frontend/vercel.json`) allows the API origin, and the API's `CORS_ALLOWED_ORIGINS` is the web app origin. If either
+domain changes, update both. Never add a domain you don't own to `CORS_ALLOWED_ORIGINS`.
 
 Do the steps in order. Paste secrets only into each host's settings UI, never into the repo or a chat.
 
@@ -24,8 +25,8 @@ Do the steps in order. Paste secrets only into each host's settings UI, never in
 2. **Turn email confirmation on.** Open Authentication → Sign In / Providers → Email and enable
    **Confirm email**.
 3. **Set the app's URLs.** Open Authentication → URL Configuration and set:
-   - Site URL to `https://binwise.vercel.app`
-   - a Redirect URL of `https://binwise.vercel.app/**`
+   - Site URL to `https://binwise-six.vercel.app`
+   - a Redirect URL of `https://binwise-six.vercel.app/**`
 
 > **Status (2026-11-30):** the Space `brianrickyb/binwise-ml` exists and the code is synced, but Hugging Face gives this
 > account a CPU Basic quota of 0, so the Space stays *Paused*. Binwise is deployed **without ML** for now: the API
@@ -71,7 +72,7 @@ Go to New Project and import this GitHub repo, then:
    | `SUPABASE_SECRET_KEY` | the new key from step 1 |
    | `SOLANA_RPC_URL` | `https://api.devnet.solana.com` |
    | `ML_SERVICE_URL`, `ML_SERVICE_API_KEY` | **leave unset while ML is not hosted**; later `https://<your-hf-username>-binwise-ml.hf.space` and the key from step 2 |
-   | `CORS_ALLOWED_ORIGINS` | `https://binwise.vercel.app` |
+   | `CORS_ALLOWED_ORIGINS` | `https://binwise-six.vercel.app` |
    | `CRYPTOPANIC_API_KEY`, `FRED_API_KEY`, `ALPHA_VANTAGE_API_KEY` | same values as your local `.env` (optional; the matching sections say "not configured" without them) |
 
 4. Deploy. `https://binwise-api.vercel.app/health` should return `{"status":"ok"}`.
@@ -109,7 +110,7 @@ The keep-warm job starts on its own once `ML_SERVICE_URL` is set.
 - `GET <api>/api/markets/xau/signal` returns `history`, which proves the CSV is bundled, and `sentiment`, which proves the ML key works.
 - `curl -X POST <ML_SERVICE_URL>/predict/sentiment` without `X-API-Key` returns **401**.
 - A request to the API with `Origin: https://example.com` gets no `access-control-allow-origin` header.
-- Signing up sends a confirmation email whose link opens `https://binwise.vercel.app`.
+- Signing up sends a confirmation email whose link opens `https://binwise-six.vercel.app`.
 
 ## Free-tier limits
 
