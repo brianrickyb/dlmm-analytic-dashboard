@@ -1,0 +1,47 @@
+name: Refresh XAU history
+
+# Weekly: refresh the backend's static XAU/USD CSV from Kaggle and commit it if it changed.
+# The commit to master redeploys the backend on Vercel. Needs KAGGLE_USERNAME and KAGGLE_KEY secrets.
+on:
+  schedule:
+    - cron: '0 3 * * 1' # Monday 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Kaggle credentials
+        id: creds
+        env:
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          if [ -z "$KAGGLE_KEY" ]; then echo "::notice::KAGGLE_KEY not set; skipping"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: astral-sh/setup-uv@v6
+        if: steps.creds.outputs.ok == 'true'
+        with:
+          enable-cache: true
+          cache-dependency-glob: ml-service/uv.lock
+      - name: Download and rewrite the CSV
+        if: steps.creds.outputs.ok == 'true'
+        working-directory: ml-service
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          uv sync --frozen --no-dev
+          uv run python -m training.refresh_backend_csv
+      - name: Commit if changed
+        if: steps.creds.outputs.ok == 'true'
+        run: |
+          git add backend/src/data/xau-daily-history.csv
+          if git diff --cached --quiet; then echo "No new rows"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh XAU daily history"
+          git push
