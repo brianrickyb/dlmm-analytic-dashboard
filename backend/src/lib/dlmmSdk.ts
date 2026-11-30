@@ -36,6 +36,9 @@ export interface InitializePositionAndAddLiquidityParams {
 export interface DlmmPool {
   initializePositionAndAddLiquidityByStrategy(params: InitializePositionAndAddLiquidityParams): Promise<Transaction>;
   program: { programId: PublicKey };
+  lbPair: OnChainLbPair;
+  tokenX: OnChainTokenInfo;
+  tokenY: OnChainTokenInfo;
   getPosition(address: PublicKey): Promise<ActionPosition>;
   claimSwapFee(params: { owner: PublicKey; position: ActionPosition }): Promise<Transaction[]>;
   closePositionIfEmpty(params: { owner: PublicKey; position: ActionPosition }): Promise<Transaction>;

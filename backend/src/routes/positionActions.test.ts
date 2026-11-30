@@ -15,8 +15,8 @@ const poolAddress = new PublicKey('5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1'
 const positionAddress = new PublicKey('11111111111111111111111111111111');
 const programId = new PublicKey('LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo');
 const body = { poolAddress: poolAddress.toBase58(), positionAddress: positionAddress.toBase58(), userPublicKey: user.toBase58() };
-const position = { publicKey: positionAddress, positionData: { owner: user, feeOwner: PublicKey.default, feeX: new BN(10), feeY: new BN(20), rewardOne: new BN(0), rewardTwo: new BN(0), lowerBinId: -10, upperBinId: 80 } };
-const pool = { program: { programId }, getPosition: vi.fn(), claimSwapFee: vi.fn(), removeLiquidity: vi.fn(), closePositionIfEmpty: vi.fn() };
+const position = { publicKey: positionAddress, positionData: { owner: user, feeOwner: PublicKey.default, feeX: new BN(10), feeY: new BN(20), rewardOne: new BN(0), rewardTwo: new BN(0), lowerBinId: -10, upperBinId: 80, totalXAmount: '1500', totalYAmount: '0' } };
+const pool = { program: { programId }, lbPair: { activeId: 95, binStep: 25 }, tokenX: { mint: { decimals: 9 } }, tokenY: { mint: { decimals: 6 } }, getPosition: vi.fn(), claimSwapFee: vi.fn(), removeLiquidity: vi.fn(), closePositionIfEmpty: vi.fn() };
 const apps: ReturnType<typeof Fastify>[] = [];
 
 function tx(lamports: number) {
@@ -153,4 +153,31 @@ it('returns 400 when no unclaimed swap fees remain', async () => {
   const response = await (await app()).inject({ method: 'POST', url: '/api/liquidity/claim-fees', payload: body });
   expect(response.statusCode).toBe(400);
   expect(pool.claimSwapFee).not.toHaveBeenCalled();
+});
+
+describe('POST /api/liquidity/rebalance-plan', () => {
+  const url = '/api/liquidity/rebalance-plan';
+  it('returns the active bin, pool math inputs and raw position amounts', async () => {
+    const response = await (await app()).inject({ method: 'POST', url, payload: body });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ activeBinId: 95, binStep: 25, decimalsX: 9, decimalsY: 6, lowerBinId: -10, upperBinId: 80, amountX: '1500', amountY: '0' });
+  });
+  it('applies the same owner check before reading the position', async () => {
+    sdk.wrapPosition.mockReturnValue({ owner: () => poolAddress, lbPair: () => poolAddress });
+    expect((await (await app()).inject({ method: 'POST', url, payload: body })).statusCode).toBe(403);
+    expect(pool.getPosition).not.toHaveBeenCalled();
+  });
+  it('refuses a non-devnet RPC', async () => {
+    rpc.getGenesisHash.mockResolvedValue('mainnet-genesis');
+    expect((await (await app()).inject({ method: 'POST', url, payload: body })).statusCode).toBe(503);
+    expect(sdk.create).not.toHaveBeenCalled();
+  });
+  it('rejects a position with no liquidity', async () => {
+    sdk.wrapPosition.mockReturnValue({ owner: () => user, feeOwner: () => PublicKey.default, lbPair: () => poolAddress, liquidityShares: () => [new BN(0)] });
+    expect((await (await app()).inject({ method: 'POST', url, payload: body })).statusCode).toBe(400);
+  });
+  it('rejects a custom fee recipient, since rebalancing closes the position', async () => {
+    sdk.wrapPosition.mockReturnValue({ owner: () => user, feeOwner: () => poolAddress, lbPair: () => poolAddress });
+    expect((await (await app()).inject({ method: 'POST', url, payload: body })).statusCode).toBe(400);
+  });
 });

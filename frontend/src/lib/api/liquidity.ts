@@ -1,4 +1,5 @@
 import type { BuildTxResponse, PositionTransactionsResponse } from '../../types/liquidity';
+import type { RebalancePlan } from '../rebalance';
 import { request } from './client';
 
 export interface PositionActionParams {
@@ -10,6 +11,14 @@ export interface PositionActionParams {
 export function buildClaimFeesTx(params: PositionActionParams): Promise<PositionTransactionsResponse> {
   return request('/api/liquidity/claim-fees', {
     fallback: 'Failed to prepare the fee claim.',
+    init: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) },
+  });
+}
+
+export function fetchRebalancePlan(params: PositionActionParams, signal?: AbortSignal): Promise<RebalancePlan> {
+  return request('/api/liquidity/rebalance-plan', {
+    fallback: 'Failed to prepare the rebalance.',
+    signal,
     init: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(params) },
   });
 }
