@@ -6,7 +6,7 @@ Binwise runs on free tiers:
 |---|---|---|
 | Web app | Vercel project `binwise` (root `frontend/`) | `frontend/vercel.json`: SPA routing, CSP, security headers |
 | API | Vercel project `binwise-api` (root `backend/`) | `backend/vercel.json` and `backend/api/index.js` (Fastify in one serverless function) |
-| ML service | Hugging Face Docker Space `binwise-ml` | `ml-service/Dockerfile`, synced by `.github/workflows/deploy-ml-space.yml` |
+| ML service | **Not hosted for now.** Hugging Face Docker Space `binwise-ml` is ready but paused | `ml-service/Dockerfile`, synced by `.github/workflows/deploy-ml-space.yml` |
 | Database and auth | Supabase Free | `db/schema.sql` (already applied) |
 | Scheduled jobs | GitHub Actions | `snapshot-tvl.yml`, `keep-warm.yml`, `refresh-xau-history.yml` |
 
@@ -26,6 +26,13 @@ Do the steps in order. Paste secrets only into each host's settings UI, never in
 3. **Set the app's URLs.** Open Authentication → URL Configuration and set:
    - Site URL to `https://binwise.vercel.app`
    - a Redirect URL of `https://binwise.vercel.app/**`
+
+> **Status (2026-11-30):** the Space `brianrickyb/binwise-ml` exists and the code is synced, but Hugging Face gives this
+> account a CPU Basic quota of 0, so the Space stays *Paused*. Binwise is deployed **without ML** for now: the API
+> leaves `ML_SERVICE_URL` unset, and only the Labs sections that need ML (the XAU direction model and the FinBERT
+> sentiment tags) show "unavailable". The core LP features don't use ML. To turn ML on later, get CPU quota (for
+> example with HF PRO), restart the Space, add `ML_SERVICE_API_KEY` to the Space and the API, and set `ML_SERVICE_URL`
+> both on the API and as a GitHub variable. Steps 2 and 3 below can be skipped until then.
 
 ## 2. Generate the ML API key
 
@@ -63,8 +70,7 @@ Go to New Project and import this GitHub repo, then:
    | `SUPABASE_URL` | your project URL |
    | `SUPABASE_SECRET_KEY` | the new key from step 1 |
    | `SOLANA_RPC_URL` | `https://api.devnet.solana.com` |
-   | `ML_SERVICE_URL` | `https://<your-hf-username>-binwise-ml.hf.space` |
-   | `ML_SERVICE_API_KEY` | the key from step 2 |
+   | `ML_SERVICE_URL`, `ML_SERVICE_API_KEY` | **leave unset while ML is not hosted**; later `https://<your-hf-username>-binwise-ml.hf.space` and the key from step 2 |
    | `CORS_ALLOWED_ORIGINS` | `https://binwise.vercel.app` |
    | `CRYPTOPANIC_API_KEY`, `FRED_API_KEY`, `ALPHA_VANTAGE_API_KEY` | same values as your local `.env` (optional; the matching sections say "not configured" without them) |
 
