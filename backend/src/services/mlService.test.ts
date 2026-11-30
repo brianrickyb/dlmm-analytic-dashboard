@@ -84,3 +84,20 @@ describe('createMlService — getSentiment', () => {
     await expect(service.getSentiment('test')).rejects.toBeInstanceOf(MlServiceUnavailableError);
   });
 });
+
+describe('createMlService — hosted without ML', () => {
+  it('reports unavailable without any request when deployed on Vercel with no ML_SERVICE_URL', async () => {
+    vi.stubEnv('VERCEL', '1');
+    vi.stubEnv('ML_SERVICE_URL', '');
+    delete process.env.ML_SERVICE_URL;
+    const fetchImpl = vi.fn();
+    try {
+      const service = createMlService({ fetchImpl });
+      await expect(service.getSentiment('gold rallies')).rejects.toBeInstanceOf(MlServiceUnavailableError);
+      await expect(service.getDirection([])).rejects.toBeInstanceOf(MlServiceUnavailableError);
+      expect(fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});

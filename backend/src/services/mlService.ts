@@ -54,11 +54,18 @@ async function postJson(fetchImpl: typeof fetch, url: string, body: unknown, tim
 
 export function createMlService(deps: MlServiceDeps = {}) {
   const fetchImpl = deps.fetchImpl ?? fetch;
-  const baseUrl = deps.baseUrl ?? process.env.ML_SERVICE_URL ?? 'http://localhost:8000';
+  // Local dev falls back to the docker-compose service. A hosted deploy (Vercel sets VERCEL) has no
+  // local ML, so without ML_SERVICE_URL every ML-backed section reports unavailable without a request.
+  const baseUrl = deps.baseUrl ?? process.env.ML_SERVICE_URL ?? (process.env.VERCEL ? undefined : 'http://localhost:8000');
   const apiKey = deps.apiKey ?? process.env.ML_SERVICE_API_KEY;
 
+  function configuredUrl(path: string): string {
+    if (!baseUrl) throw new MlServiceUnavailableError('ml-service is not configured for this deployment.');
+    return `${baseUrl}${path}`;
+  }
+
   async function getDirection(prices: PriceRow[]): Promise<DirectionResult> {
-    const payload = await postJson(fetchImpl, `${baseUrl}/predict/direction`, { prices }, 15000, apiKey);
+    const payload = await postJson(fetchImpl, configuredUrl('/predict/direction'), { prices }, 15000, apiKey);
     const p = payload as Record<string, unknown>;
     if ((p.direction !== 'bullish' && p.direction !== 'bearish') || typeof p.confidence !== 'number') {
       throw new MlServiceUnavailableError('ml-service direction response missing expected fields');
@@ -71,7 +78,7 @@ export function createMlService(deps: MlServiceDeps = {}) {
   }
 
   async function getSentiment(text: string): Promise<SentimentResult> {
-    const payload = await postJson(fetchImpl, `${baseUrl}/predict/sentiment`, { text }, 8000, apiKey);
+    const payload = await postJson(fetchImpl, configuredUrl('/predict/sentiment'), { text }, 8000, apiKey);
     const p = payload as Record<string, unknown>;
     if (
       (p.sentiment !== 'positive' && p.sentiment !== 'negative' && p.sentiment !== 'neutral') ||
