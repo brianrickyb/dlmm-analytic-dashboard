@@ -9,6 +9,12 @@ export async function fetchPools(signal?: AbortSignal): Promise<PoolWithStats[]>
   return body.pools;
 }
 
+/** Meteora-wide search (symbol, name or address) beyond the curated list. */
+export async function searchPools(query: string, signal?: AbortSignal): Promise<PoolWithStats[]> {
+  const body = await request<{ pools: PoolWithStats[] }>('/api/pools/search', { query: { q: query }, fallback: 'Pool search failed.', signal });
+  return body.pools;
+}
+
 export async function fetchPool(poolAddress: string, signal?: AbortSignal): Promise<PoolWithStats> {
   const body = await request<{ pool: PoolWithStats }>(`/api/pools/${encodeURIComponent(poolAddress)}`, { fallback: 'Failed to load pool.', signal });
   return body.pool;

@@ -1,5 +1,7 @@
-import { useDeferredValue, useMemo, useState } from 'react';
-import { fetchPools } from '../lib/api/pools';
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
+import { fetchPools, searchPools } from '../lib/api/pools';
+import { coinCategories, poolHasCoin } from '../lib/poolCategories';
+import { useDebounced } from '../lib/useDebounced';
 import { formatPercent, formatTurnover, formatUsdCompact } from '../lib/format';
 import { useAsync } from '../lib/useAsync';
 import type { PoolWithStats } from '../types/pool';
@@ -12,7 +14,8 @@ import { Skeleton, SkeletonRows, SkeletonTiles } from '../components/ui/Skeleton
 import { EmptyState, ErrorState } from '../components/ui/StateViews';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { PairLogo } from '../components/web3/TokenLogo';
+import { PairLogo, TokenLogo } from '../components/web3/TokenLogo';
+import { cn } from '../components/ui/cn';
 import { SearchIcon } from '../components/ui/icons';
 import { Tooltip } from '../components/Tooltip';
 
@@ -120,26 +123,78 @@ const poolRoute = (p: PoolWithStats) => `/pools/${p.id}`;
 const poolLabel = (p: PoolWithStats) => `View ${p.name} pool details`;
 const renderMobileCard = (p: PoolWithStats) => <MobilePoolCard pool={p} />;
 
+const MIN_REMOTE_QUERY = 2;
+
+/** Pools outside the curated list that Meteora's own search finds. Mounted only for a real query. */
+function MeteoraSearchResults({ query, exclude }: { query: string; exclude: Set<string> }) {
+  const result = useAsync((signal) => searchPools(query, signal), [query], { fallbackError: 'Pool search failed.' });
+  const [sort, setSort] = useState<SortState>({ key: 'tvlUsd', dir: 'desc' });
+  const extra = useMemo(() => (result.data ?? []).filter((p) => !exclude.has(p.poolAddress)), [result.data, exclude]);
+
+  if (result.status === 'loading') return <SkeletonRows rows={3} />;
+  if (result.status === 'error') return <ErrorState title="Couldn't search Meteora" message={result.error} onRetry={result.retry} />;
+  if (extra.length === 0) return <p className="text-xs text-muted">No other pools on Meteora match “{query}”.</p>;
+  return (
+    <DataTable
+      label={`Other Meteora pools matching ${query}`}
+      columns={columns}
+      rows={extra}
+      rowKey={poolKey}
+      rowTo={poolRoute}
+      rowLabel={poolLabel}
+      sort={sort}
+      onSortChange={setSort}
+      mobileRow={renderMobileCard}
+      minWidth={680}
+    />
+  );
+}
+
+function CoinChip({ active, onClick, label, count, logo }: { active: boolean; onClick: () => void; label: string; count?: number; logo?: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+        active ? 'border-accent bg-accent/10 text-fg' : 'border-line text-muted hover:border-line2 hover:text-fg',
+      )}
+    >
+      {logo}
+      {label}
+      {count !== undefined ? <span className="tabular text-2xs text-faint">{count}</span> : null}
+    </button>
+  );
+}
+
 export function PoolListPage() {
   const { status, data: pools = [], error, retry } = useAsync(fetchPools, [], { fallbackError: 'Failed to load pools.', cacheKey: 'pools' });
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<SortState>({ key: 'tvlUsd', dir: 'desc' });
+  const [coin, setCoin] = useState<string | null>(null);
 
-  // Deferred: the input updates immediately while re-filtering 50 rows happens at lower priority.
+  const categories = useMemo(() => coinCategories(pools), [pools]);
+  const curatedAddresses = useMemo(() => new Set(pools.map((p) => p.poolAddress)), [pools]);
+  const remoteQuery = useDebounced(search.trim(), 400);
+
+  // Deferred: the input updates immediately while re-filtering rows happens at lower priority.
   const query = useDeferredValue(search.trim().toLowerCase());
+  const byCoin = useMemo(() => (coin ? pools.filter((p) => poolHasCoin(p, coin)) : pools), [pools, coin]);
   const filtered = useMemo(
     () =>
       query
-        ? pools.filter(
+        ? byCoin.filter(
             (p) =>
               p.name.toLowerCase().includes(query) ||
               p.tokenX.symbol.toLowerCase().includes(query) ||
               p.tokenY.symbol.toLowerCase().includes(query) ||
               p.poolAddress.toLowerCase() === query,
           )
-        : pools,
-    [pools, query],
+        : byCoin,
+    [byCoin, query],
   );
+  const coinSymbol = categories.find((c) => c.mint === coin)?.symbol;
 
   const totals = useMemo(() => {
     const tvl = pools.reduce((s, p) => s + p.stats.tvlUsd, 0);
@@ -160,7 +215,7 @@ export function PoolListPage() {
           </span>
         }
         title="Find a pool that fits your range"
-        description="Compare fees with volatility, not APR alone. The top 50 Meteora DLMM pools on Solana by TVL, live from Meteora's public API."
+        description="Compare fees with volatility, not APR alone. Every Meteora DLMM pool with at least $100k TVL and $10k daily volume, live from Meteora's public API — search reaches the rest."
       />
 
       {status === 'loading' ? (
@@ -198,8 +253,22 @@ export function PoolListPage() {
               onChange={(key) => setSort({ key, dir: 'desc' })}
             />
             <span className="ml-auto text-xs text-muted" aria-live="polite">
-              {query ? `${filtered.length} of ${pools.length} pools` : `${pools.length} pools`}
+              {query || coin ? `${filtered.length} of ${pools.length} pools` : `${pools.length} pools`}
             </span>
+          </div>
+
+          <div role="group" aria-label="Filter by coin" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+            <CoinChip active={coin === null} onClick={() => setCoin(null)} label="All coins" />
+            {categories.map((c) => (
+              <CoinChip
+                key={c.mint}
+                active={coin === c.mint}
+                onClick={() => setCoin(coin === c.mint ? null : c.mint)}
+                label={c.symbol}
+                count={c.poolCount}
+                logo={<TokenLogo mint={c.mint} symbol={c.symbol} logoUri={c.token.logoUri} size={16} />}
+              />
+            ))}
           </div>
 
           <DataTable
@@ -219,16 +288,28 @@ export function PoolListPage() {
                 icon={
                   <SearchIcon size={18} />
                 }
-                title={`No pools match “${search.trim()}”`}
-                description="Try a token symbol like SOL or USDC."
+                title={query ? `No pools match “${search.trim()}”${coinSymbol ? ` with ${coinSymbol}` : ''}` : 'No pools for this coin'}
+                description={remoteQuery.length >= MIN_REMOTE_QUERY ? 'See other Meteora pools below.' : 'Try a token symbol like SOL or USDC.'}
                 action={
-                  <Button size="sm" variant="outline" onClick={() => setSearch('')}>
-                    Clear search
+                  <Button size="sm" variant="outline" onClick={() => { setSearch(''); setCoin(null); }}>
+                    Clear filters
                   </Button>
                 }
               />
             }
           />
+          {remoteQuery.length >= MIN_REMOTE_QUERY ? (
+            <section aria-labelledby="more-pools" className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="more-pools" className="text-sm font-semibold text-fg">More pools on Meteora</h2>
+                <Badge variant="warning">Below the quality bar</Badge>
+              </div>
+              <p className="text-xs text-muted">
+                These pools have less than $100k TVL or $10k daily volume. Thin liquidity means wider slippage and easier price manipulation — check the tokens before depositing.
+              </p>
+              <MeteoraSearchResults query={remoteQuery} exclude={curatedAddresses} />
+            </section>
+          ) : null}
           <p className="flex items-center gap-2 text-2xs text-muted">
             <Badge variant="neutral">Note</Badge>
             Fee APR annualizes the last 24h of fees and swings with volume — it is not a forecast.

@@ -71,8 +71,25 @@ const DEFAULT_TVL_BACKOFF_MS = 60 * 1000;
 const METEORA_BASE_URL = 'https://dlmm.datapi.meteora.ag';
 const MIN_TVL_USD = 100_000;
 const MIN_VOLUME_24H_USD = 10_000;
-const CURATED_POOL_COUNT = 50;
+// Every pool that passes the quality filter (about 100 today) — Meteora's max page size.
+const CURATED_POOL_COUNT = 100;
 const PAGE_SIZE = 100;
+// Search reaches the long tail, but not dust: a pool under this TVL can't absorb a deposit sensibly.
+const SEARCH_MIN_TVL_USD = 1_000;
+const SEARCH_PAGE_SIZE = 20;
+// Bounded per-key caches so arbitrary addresses/queries can't grow memory without limit.
+const MAX_CACHE_ENTRIES = 500;
+const BASE58_ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export function isPoolAddress(value: string): boolean {
+  return BASE58_ADDRESS.test(value);
+}
+
+function setBounded<K, V>(map: Map<K, V>, key: K, value: V) {
+  map.delete(key);
+  map.set(key, value);
+  if (map.size > MAX_CACHE_ENTRIES) map.delete(map.keys().next().value as K);
+}
 
 function parseToken(raw: unknown): Token | null {
   const t = raw as Record<string, unknown> | undefined;
@@ -351,9 +368,70 @@ export function createMeteoraService(deps: MeteoraServiceDeps = {}) {
     return pools;
   }
 
+  const poolCache = new Map<string, { expiresAt: number; data: PoolWithStats | null }>();
+  const poolInFlight = new Map<string, Promise<PoolWithStats | null>>();
+  const searchCache = new Map<string, { expiresAt: number; data: PoolWithStats[] }>();
+
+  async function fetchPoolUpstream(address: string): Promise<PoolWithStats | null> {
+    let response: Response;
+    try {
+      response = await fetchImpl(`${METEORA_BASE_URL}/pools/${encodeURIComponent(address)}`, { signal: AbortSignal.timeout(8000) });
+    } catch (err) {
+      throw new MeteoraUnavailableError('Failed to reach Meteora pool endpoint', { cause: err });
+    }
+    if (response.status === 404 || response.status === 400) return null;
+    if (!response.ok) throw new MeteoraUnavailableError(`Meteora pool endpoint returned status ${response.status}`);
+    let payload: unknown;
+    try { payload = await response.json(); } catch (err) { throw new MeteoraUnavailableError('Meteora pool endpoint returned invalid JSON', { cause: err }); }
+    const pool = parsePoolWithStats(payload);
+    // Blacklisted pools stay unreachable, exactly as in the curated list.
+    return pool && pool.isActive && pool.poolAddress === address ? pool : null;
+  }
+
+  /** Curated pools first; any other valid address is looked up on Meteora (for search results). */
   async function getPoolByAddress(address: string): Promise<PoolWithStats | null> {
     const pools = await getPools();
-    return pools.find((p) => p.poolAddress === address) ?? null;
+    const curated = pools.find((p) => p.poolAddress === address);
+    if (curated) return curated;
+    if (!isPoolAddress(address)) return null;
+    const cached = poolCache.get(address);
+    if (cached && cached.expiresAt > now()) return cached.data;
+    let inFlight = poolInFlight.get(address);
+    if (!inFlight) {
+      inFlight = fetchPoolUpstream(address)
+        .then((data) => { setBounded(poolCache, address, { expiresAt: now() + cacheTtlMs, data }); return data; })
+        .finally(() => poolInFlight.delete(address));
+      poolInFlight.set(address, inFlight);
+    }
+    return inFlight;
+  }
+
+  /** Meteora's own text search (symbol, name or address), non-blacklisted pools with some TVL. */
+  async function searchPools(query: string): Promise<PoolWithStats[]> {
+    const key = query.trim().toLowerCase();
+    const cached = searchCache.get(key);
+    if (cached && cached.expiresAt > now()) return cached.data;
+    const params = new URLSearchParams({
+      query: query.trim(),
+      sort_by: 'tvl:desc',
+      filter_by: `is_blacklisted=false && tvl>=${SEARCH_MIN_TVL_USD}`,
+      page: '1',
+      page_size: String(SEARCH_PAGE_SIZE),
+    });
+    let response: Response;
+    try {
+      response = await fetchImpl(`${METEORA_BASE_URL}/pools?${params}`, { signal: AbortSignal.timeout(8000) });
+    } catch (err) {
+      throw new MeteoraUnavailableError('Failed to reach Meteora search', { cause: err });
+    }
+    if (!response.ok) throw new MeteoraUnavailableError(`Meteora search returned status ${response.status}`);
+    let payload: unknown;
+    try { payload = await response.json(); } catch (err) { throw new MeteoraUnavailableError('Meteora search returned invalid JSON', { cause: err }); }
+    const data = (payload as { data?: unknown })?.data;
+    if (!Array.isArray(data)) throw new MeteoraUnavailableError('Meteora search returned an unexpected shape');
+    const pools = data.map(parsePoolWithStats).filter((p): p is PoolWithStats => p !== null && p.isActive);
+    setBounded(searchCache, key, { expiresAt: now() + cacheTtlMs, data: pools });
+    return pools;
   }
 
   function getPoolHistory(address: string, days: number): Promise<PoolSnapshot[]> {
@@ -444,5 +522,5 @@ export function createMeteoraService(deps: MeteoraServiceDeps = {}) {
     return inFlight;
   }
 
-  return { getPools, getPoolByAddress, getPoolHistory, getPoolPrices };
+  return { getPools, getPoolByAddress, searchPools, getPoolHistory, getPoolPrices };
 }
