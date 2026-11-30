@@ -32,13 +32,16 @@ jobs:
           test -n "$HF_TOKEN" || { echo "::error::HF_TOKEN secret is not set"; exit 1; }
           HF_USER="${HF_SPACE%%/*}"
           git clone --depth 1 "https://${HF_USER}:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" space
-          rsync -a --delete --exclude .git --exclude .venv --exclude .pytest_cache --exclude __pycache__ \
-            --exclude tests --exclude .env --exclude 'training/data' ml-service/ space/
+          rsync -a --delete --exclude .git --exclude .gitattributes --exclude .venv --exclude .pytest_cache \
+            --exclude __pycache__ --exclude tests --exclude .env --exclude 'training/data' ml-service/ space/
           # The Space's README carries the Space config (sdk: docker, app_port).
           cp .github/hf-space/README.md space/README.md
           cd space
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The Hub rejects binary files in plain git; the model artifact must go through LFS (Xet-backed).
+          git lfs install --local
+          git lfs track "*.joblib" "*.pkl" "*.bin" "*.safetensors"
           git add -A
           if git diff --cached --quiet; then echo "Space already up to date"; exit 0; fi
           git commit -m "Sync ml-service from ${GITHUB_REPOSITORY}@${GITHUB_SHA::7}"
