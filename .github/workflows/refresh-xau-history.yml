@@ -1,7 +1,7 @@
 name: Refresh XAU history
 
-# Weekly: refresh the backend's static XAU/USD CSV from Kaggle and commit it if it changed.
-# The commit to master redeploys the backend on Vercel. Needs KAGGLE_USERNAME and KAGGLE_KEY secrets.
+# Weekly: refresh the backend's static XAU/USD CSV from Kaggle and open a PR if it changed.
+# Merging that PR redeploys the backend on Vercel. Needs KAGGLE_USERNAME and KAGGLE_KEY secrets.
 on:
   schedule:
     - cron: '0 3 * * 1' # Monday 03:00 UTC
@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   refresh:
@@ -36,12 +37,19 @@ jobs:
         run: |
           uv sync --frozen --no-dev
           uv run python -m training.refresh_backend_csv
-      - name: Commit if changed
+      # master is protected by a ruleset (changes go through a PR), so the bot opens a PR for review
+      # instead of pushing. Merging it redeploys the backend.
+      - name: Open a PR if changed
         if: steps.creds.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add backend/src/data/xau-daily-history.csv
           if git diff --cached --quiet; then echo "No new rows"; exit 0; fi
+          branch="chore/xau-history-$(date -u +%Y-%m-%d)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
           git commit -m "chore: refresh XAU daily history"
-          git push
+          git push -u origin "$branch"
+          gh pr create --base master --head "$branch" --title "chore: refresh XAU daily history" --body "Weekly refresh from Kaggle by the Refresh XAU history workflow. Review the CSV diff, then merge."
